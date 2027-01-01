@@ -133,9 +133,11 @@ instanceRoutes.post("/settings\\:batchGet", authOptional, async (c) => {
     }
     const setting = await settingDB.getInstanceSetting(c.env.DB, name);
     const rawValue = setting?.value ?? "{}";
-    const value = PUBLIC_INSTANCE_SETTING_KEYS.has(key) && !isAdmin
+    const value = key === "AI"
       ? sanitizePublicInstanceSettingValue(key, rawValue)
-      : rawValue;
+      : PUBLIC_INSTANCE_SETTING_KEYS.has(key) && !isAdmin
+        ? sanitizePublicInstanceSettingValue(key, rawValue)
+        : rawValue;
     settings.push(formatInstanceSetting(name, value));
   }
 
@@ -161,9 +163,11 @@ instanceRoutes.get("/settings/*", authOptional, async (c) => {
 
   const setting = await settingDB.getInstanceSetting(c.env.DB, name);
   const rawValue = setting?.value ?? "{}";
-  const value = PUBLIC_INSTANCE_SETTING_KEYS.has(key) && !isAdmin
+  const value = key === "AI"
     ? sanitizePublicInstanceSettingValue(key, rawValue)
-    : rawValue;
+    : PUBLIC_INSTANCE_SETTING_KEYS.has(key) && !isAdmin
+      ? sanitizePublicInstanceSettingValue(key, rawValue)
+      : rawValue;
   const response = formatInstanceSetting(name, value);
   await putCachedJson(c.env.CACHE, cacheKey, response, 300);
   return c.json(response);
@@ -254,7 +258,8 @@ instanceRoutes.patch("/settings/*", authRequired, async (c) => {
     ...settingCacheKeys,
     ...(key === "STORAGE" ? ["instance:upload-config"] : []),
   ]);
-  return c.json(formatInstanceSetting(name, valueStr));
+  const responseValue = key === "AI" ? sanitizePublicInstanceSettingValue(key, valueStr) : valueStr;
+  return c.json(formatInstanceSetting(name, responseValue));
 });
 
 instanceRoutes.get("/stats", authRequired, async (c) => {
