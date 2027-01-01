@@ -426,6 +426,13 @@
       "worker-endpoint-hint": "Cloudflare Workers 無法存取 localhost 或私有區域網路位址，請使用 Worker 可連線的公開 endpoint。",
       "worker-endpoint-required": "請輸入 Cloudflare Workers 可連線的公開 endpoint。",
       "delete-provider-description": "若語音轉寫正在使用此 Provider，刪除後也會停用轉寫功能。",
+      "text-generation-title": "文字生成",
+      "text-generation-description": "選擇用於 AI 標籤建議的 Provider 和模型。",
+      "text-generation-empty-providers": "請先在上方新增支援文字生成的 Provider，以啟用標籤建議。",
+      "text-generation-provider": "Provider",
+      "text-generation-no-provider": "已停用",
+      "text-generation-model": "模型",
+      "text-generation-model-help": "可以從 Provider 模型清單中選擇，也可以手動輸入模型 ID。",
       "providers": "Providers"
     },
     "preference": {
