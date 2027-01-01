@@ -1,6 +1,7 @@
 import { isEqual } from "lodash-es";
 import { PlusIcon, PencilIcon, Trash2Icon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useInstance } from "@/contexts/InstanceContext";
 import { InstanceSetting_Key } from "@/types/proto/api/v1/instance_service_pb";
-import { useAIProviderModels, useAIProviderTypes } from "@/hooks/useAIQueries";
+import { aiKeys, useAIProviderModels, useAIProviderTypes } from "@/hooks/useAIQueries";
 import { useTranslate } from "@/utils/i18n";
 import SettingGroup from "./SettingGroup";
 import SettingRow from "./SettingRow";
@@ -129,6 +130,7 @@ function newProvider(types: any[], t: ReturnType<typeof useTranslate>): LocalAIP
 const AISection = () => {
   const t = useTranslate();
   const { aiSetting: originalSetting, fetchSetting, updateSetting } = useInstance();
+  const queryClient = useQueryClient();
   const { data: providerTypeData, isLoading: loadingProviderTypes, error: providerTypeError } = useAIProviderTypes();
   const providerTypes = providerTypeData?.providerTypes || [];
   const savedConfig = useRef<AIFormState>(deriveConfig(originalSetting));
@@ -215,6 +217,7 @@ const AISection = () => {
         name: "instance/settings/AI",
         value: { case: "aiSetting", value },
       } as any);
+      await queryClient.invalidateQueries({ queryKey: aiKeys.all });
       savedConfig.current = config;
       toast.success(t("message.update-succeed"));
     } catch (error) {
@@ -272,6 +275,7 @@ const AISection = () => {
         ? null
         : prev.textGeneration,
     }));
+    void queryClient.invalidateQueries({ queryKey: aiKeys.providerModels(normalized.id) });
     setEditingProvider(undefined);
   };
 
