@@ -310,7 +310,7 @@ export async function generateAIText(
 
   if (type === 2) {
     url = new URL(endpoint.toString());
-    url.pathname = url.pathname.replace(/\\/+$/, "") + "/models/" + encodeURIComponent(model) + ":generateContent";
+    url.pathname = url.pathname.replace(/\/+$/, "") + "/models/" + encodeURIComponent(model) + ":generateContent";
     headers.set("x-goog-api-key", apiKey);
     body = {
       system_instruction: { parts: [{ text: systemPrompt }] },
@@ -319,8 +319,8 @@ export async function generateAIText(
     };
   } else if (type === 3 || type === 8) {
     url = new URL(endpoint.toString());
-    const basePath = url.pathname.replace(/\\/+$/, "");
-    url.pathname = /\\/v1$/i.test(basePath) ? basePath + "/messages" : basePath + "/v1/messages";
+    const basePath = url.pathname.replace(/\/+$/, "");
+    url.pathname = /\/v1$/i.test(basePath) ? basePath + "/messages" : basePath + "/v1/messages";
     if (apiKey) headers.set("x-api-key", apiKey);
     headers.set("anthropic-version", "2023-06-01");
     body = {
@@ -331,7 +331,7 @@ export async function generateAIText(
     };
   } else {
     url = new URL(endpoint.toString());
-    url.pathname = url.pathname.replace(/\\/+$/, "") + "/chat/completions";
+    url.pathname = url.pathname.replace(/\/+$/, "") + "/chat/completions";
     if (apiKey) headers.set("Authorization", "Bearer " + apiKey);
     body = {
       model,
