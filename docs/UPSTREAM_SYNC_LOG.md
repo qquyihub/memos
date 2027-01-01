@@ -61,6 +61,15 @@
 - Added route tests for unauthenticated denial, ordinary-user denial, catalog size/order, and capability metadata.
 - This is catalog discovery only: model listing, connection validation, provider-specific calls, and the settings UI remain incomplete. No D1 migration or RSS changes.
 
+### 2027-01-01 — AI Provider model listing API (PR #19 candidate)
+
+- Added administrator-only `GET /api/v1/ai/providers/{providerId}/models`.
+- Resolves provider configuration from the AI setting without returning or logging the stored API key.
+- Implements model-list response parsing for OpenAI-compatible, Gemini, Anthropic-compatible and Ollama endpoints, including Gemini generation-capability filtering and bounded cursor pagination.
+- Uses a 15-second timeout, a 1 MiB response limit, a 2,000-model cap, manual redirect handling, HTTPS when an API key is present, and rejects localhost/private IP literal endpoints because Cloudflare Workers cannot reach the user's LAN.
+- Added route regressions for access control, sorted/deduplicated model results, authorization headers, Gemini filtering, private endpoint rejection and redirect refusal.
+- This is model discovery only; provider connection validation on save, AI text generation, transcription through external providers, and playground UI remain open. No D1 migration or RSS changes.
+
 ## 记录规则
 
 每次同步都要写入：
