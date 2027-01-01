@@ -505,9 +505,18 @@ test("member Space RSS tokens stop working immediately when their owner leaves t
   assert.equal(created.status, 201);
   assert.equal((await request(`/spaces/team/rss.xml?token=${issued.secret}`)).status, 200);
 
-  sqlite.prepare("DELETE FROM space_member WHERE space_id=1 AND user_id=2").run();
+  const leave = await request("/api/v1/spaces/team/members/alice", {
+    method: "DELETE",
+    ...asUser("alice", {}),
+  });
+  assert.equal(leave.status, 200);
   assert.equal((await request(`/spaces/team/rss.xml?token=${issued.secret}`)).status, 404);
   assert.equal((await request("/api/v1/spaces/team/rss-tokens", asUser("alice"))).status, 404);
+
+  // Rejoining the Space must not reactivate previously issued bearer URLs.
+  sqlite.prepare("INSERT INTO space_member (space_id, user_id, status, role) VALUES (1, 2, 'ACTIVE', 'USER')").run();
+  assert.equal((await request(`/spaces/team/rss.xml?token=${issued.secret}`)).status, 404);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM space_rss_token WHERE user_id=2").get().count, 0);
 });
 
 test("non-members cannot create or manage member Space RSS tokens", async () => {
