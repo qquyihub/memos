@@ -232,7 +232,7 @@ function prepareAISettingForWrite(
     if (!apiKey && sameConnection && typeof previous?.apiKey === "string") {
       apiKey = previous.apiKey;
     }
-    const isCloudflareBuiltIn = id === "cloudflare-ai";
+    const isCloudflareBuiltIn = id === "cloudflare-ai" && type === 1 && endpoint === "" && title === "Cloudflare Workers AI";
     if (type >= 1 && type <= 5 && !apiKey && !isCloudflareBuiltIn) {
       throw new Error("AI provider " + title + " requires an API key.");
     }
