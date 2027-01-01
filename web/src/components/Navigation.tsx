@@ -1,13 +1,10 @@
 import {
   BellIcon,
   CalendarIcon,
-  EarthIcon,
-  LibraryIcon,
   ListFilterIcon,
   MapIcon,
   PaperclipIcon,
   UserCircleIcon,
-  UsersIcon,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -17,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { Routes } from "@/router";
 import { UserNotification_Status } from "@/types/proto/api/v1/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
-import MemosLogo from "./MemosLogo";
+import PlaceSwitcher from "./PlaceSwitcher";
 import UserMenu from "./UserMenu";
 
 interface NavLinkItem {
@@ -38,18 +35,6 @@ const Navigation = (props: Props) => {
   const currentUser = useCurrentUser();
   const { data: notifications = [] } = useNotifications();
 
-  const homeNavLink: NavLinkItem = {
-    id: "header-memos",
-    path: Routes.HOME,
-    title: t("common.memos"),
-    icon: <LibraryIcon className="w-6 h-auto shrink-0" />,
-  };
-  const exploreNavLink: NavLinkItem = {
-    id: "header-explore",
-    path: Routes.EXPLORE,
-    title: t("common.explore"),
-    icon: <EarthIcon className="w-6 h-auto shrink-0" />,
-  };
   const calendarNavLink: NavLinkItem = {
     id: "header-calendar",
     path: Routes.CALENDAR,
@@ -61,12 +46,6 @@ const Navigation = (props: Props) => {
     path: Routes.MAP,
     title: t("map.map"),
     icon: <MapIcon className="w-6 h-auto shrink-0" />,
-  };
-  const spacesNavLink: NavLinkItem = {
-    id: "header-spaces",
-    path: Routes.SPACES,
-    title: t("space.spaces"),
-    icon: <UsersIcon className="w-6 h-auto shrink-0" />,
   };
   const viewsNavLink: NavLinkItem = {
     id: "header-views",
@@ -104,16 +83,14 @@ const Navigation = (props: Props) => {
   };
 
   const primaryNavLinks: NavLinkItem[] = currentUser
-    ? [homeNavLink, exploreNavLink, calendarNavLink, mapNavLink, spacesNavLink, viewsNavLink, attachmentsNavLink, inboxNavLink]
-    : [exploreNavLink, calendarNavLink, signInNavLink];
+    ? [calendarNavLink, mapNavLink, viewsNavLink, attachmentsNavLink, inboxNavLink]
+    : [calendarNavLink, signInNavLink];
   const inboxAriaLabel = unreadCount > 0 ? `${t("common.inbox")}, ${unreadCount} unread` : t("common.inbox");
 
   return (
     <header className={cn("w-full h-full overflow-auto flex flex-col justify-between items-start gap-4", className)}>
       <div className="w-full px-1 py-1 flex flex-col justify-start items-start space-y-2 overflow-auto overflow-x-hidden shrink">
-        <NavLink className="mb-3 cursor-default" to={currentUser ? Routes.HOME : Routes.EXPLORE}>
-          <MemosLogo collapsed={collapsed} />
-        </NavLink>
+        <PlaceSwitcher collapsed={collapsed} />
         <TooltipProvider>
           {primaryNavLinks.map((navLink) => (
             <NavLink

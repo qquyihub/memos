@@ -154,3 +154,13 @@
 - [ ] 按创建时间倒序排列；混合作者的 Space 时间线不采用个人置顶排序。
 - [ ] 在 Space 中新建 Memo 时默认放置到当前 Space，Audience 默认值遵循官方权限规则。
 - [ ] 打开 Memo 后返回，保留 Space 上下文与筛选条件。
+
+
+## 位置切换器（26.11.3）
+
+- [ ] 登录用户可从侧栏位置菜单切换 Home、Explore 和自己加入的 Spaces。
+- [ ] 当前 Space 在菜单中有明确选中状态；Space 名称与图标正确显示。
+- [ ] Space 列表加载中、空列表和长列表状态正确。
+- [ ] 可从菜单创建 Space，并在创建成功后进入新 Space。
+- [ ] 桌面折叠侧栏和移动端展开导航均可通过鼠标、触摸和键盘使用。
+- [ ] 全局页面（Calendar、Map、Attachments、Inbox、Settings）与当前 Space scope 的保留行为完成后续验收。
