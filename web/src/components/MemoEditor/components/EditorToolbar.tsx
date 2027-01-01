@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import { SparklesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useInstance } from "@/contexts/InstanceContext";
 import { useTranslate } from "@/utils/i18n";
@@ -9,7 +10,7 @@ import SpaceSelector from "../Toolbar/SpaceSelector";
 import VisibilitySelector from "../Toolbar/VisibilitySelector";
 import type { EditorToolbarProps } from "../types";
 
-export const EditorToolbar: FC<EditorToolbarProps> = ({ onSave, onCancel, memoName, onAudioRecorderClick }) => {
+export const EditorToolbar: FC<EditorToolbarProps> = ({ onSave, onCancel, memoName, onAudioRecorderClick, canSuggestTags, isSuggestingTags, onSuggestTags }) => {
   const t = useTranslate();
   const { state, actions, dispatch } = useEditorContext();
   const { memoRelatedSetting } = useInstance();
@@ -44,6 +45,18 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({ onSave, onCancel, memoNa
           memoName={memoName}
           onAudioRecorderClick={onAudioRecorderClick}
         />
+        {canSuggestTags && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-1"
+            onClick={onSuggestTags}
+            disabled={isSaving || isSuggestingTags || !state.content.trim()}
+          >
+            <SparklesIcon className="mr-1 size-4" />
+            {isSuggestingTags ? t("editor.suggesting-tags") : t("editor.suggest-tags")}
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-row justify-end items-center gap-2">
