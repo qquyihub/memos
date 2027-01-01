@@ -38,3 +38,5 @@
 - 已知差异、部署影响和回滚方法。
 
 不能只记录依赖版本升级；需要记录真正进入本项目的代码与行为变更。
+
+| 2027-01-01 | 26.11.3 / Space timeline UI | `feat/space-shared-timeline-parity-20270101` / PR pending | Space timeline now displays memo creators, retains a shared `space == spaces/{uid}` filter, and avoids presenting per-user pin emphasis in a mixed-author chronological feed | CI pending; no local build/test run through GitHub file API | Partial increment only; sidebar integration and Space management/timeline separation remain open |
