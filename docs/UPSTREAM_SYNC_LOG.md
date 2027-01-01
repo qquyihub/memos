@@ -52,6 +52,15 @@
 - No API, D1, migration, or RSS changes.
 - GitHub Actions backend type/security checks, frontend tests and frontend build passed. Cloudflare Workers build/deployment check was still in progress at the latest observation; deployment is not claimed complete.
 
+### 2027-01-01 — Creator Place scope (PR #15 candidate)
+
+- Corrected the Places interpretation against upstream 26.10.0: Home is the current user's creator scope, Explore remains the global readable scope, and Space is the shared Space scope.
+- Calendar month/day queries now use the current user's creator filter in Home, the Space filter in a selected Space, and no creator/Space filter in Explore.
+- Map applies the same Home creator / Space selection while preserving creator-specific profile use.
+- Attachment Library passes creator and Space filters to the Worker. Creator filtering matches the memo author (not the attachment uploader), preserves the current user's own unattached files, and retains the existing read-visibility predicate.
+- Added Worker tests for creator scoping, public memo visibility, own unattached files, and malformed creator filter rejection.
+- Pending CI and browser verification.
+
 ### 2027-01-01 — Memo card context actions (PR #14 candidate)
 
 - Added right-click handling to Memo cards and reused the existing More action menu and handlers.
