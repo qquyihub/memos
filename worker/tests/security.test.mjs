@@ -265,6 +265,35 @@ test("SPACE attachment metadata requires active Space membership", async () => {
   assert.equal((await request("/api/v1/attachments/space-metadata-file", asUser("admin"))).status, 200);
 });
 
+test("Space-filtered attachment library respects Space placement and memo visibility", async () => {
+  sqlite.exec(`
+    INSERT INTO space (id, uid, title) VALUES (1, 'team', 'Team');
+    INSERT INTO space_member (space_id, user_id, status, role) VALUES (1, 2, 'ACTIVE', 'USER');
+    INSERT INTO memo (id, uid, creator_id, content, visibility, space_id) VALUES
+      (4, 'space-public', 2, 'public in space', 'PUBLIC', 1),
+      (5, 'space-private-audience', 2, 'space audience', 'SPACE', 1),
+      (6, 'outside-space', 2, 'not in space', 'PUBLIC', NULL);
+  `);
+  addAttachment({ uid: "space-public-file", memoId: 4 });
+  addAttachment({ uid: "space-member-file", memoId: 5 });
+  addAttachment({ uid: "other-space-file", memoId: 6 });
+
+  const filter = encodeURIComponent('space == "spaces/team"');
+  const alice = await request(`/api/v1/attachments?filter=${filter}`, asUser("alice"));
+  assert.equal(alice.status, 200);
+  assert.deepEqual((await alice.json()).attachments.map((item) => item.name).sort(), [
+    "attachments/space-member-file",
+    "attachments/space-public-file",
+  ]);
+
+  const bob = await request(`/api/v1/attachments?filter=${filter}`, asUser("bob"));
+  assert.equal(bob.status, 200);
+  assert.deepEqual((await bob.json()).attachments.map((item) => item.name), ["attachments/space-public-file"]);
+
+  const malformed = await request("/api/v1/attachments?filter=space%20%3D%3D%20%22spaces%2Fteam%22%20%7C%7C%20true", asUser("alice"));
+  assert.equal(malformed.status, 400);
+});
+
 test("Space placement never grants its former author access to a SPACE-audience memo", async () => {
   sqlite.exec("INSERT INTO space (id, uid, title) VALUES (1, 'team', 'Team'); INSERT INTO space_member (space_id, user_id, status, role) VALUES (1, 2, 'ACTIVE', 'USER'); INSERT INTO memo (id, uid, creator_id, content, visibility, space_id) VALUES (4, 'former-member-space-memo', 2, 'space fixture', 'SPACE', 1);");
   const path = addAttachment({ uid: "former-member-space-file", memoId: 4 });
