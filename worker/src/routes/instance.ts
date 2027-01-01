@@ -44,7 +44,7 @@ function formatInstanceSetting(name: string, rawValue: string) {
   };
 }
 
-function sanitizePublicInstanceSettingValue(name: string, value: string): string {
+function sanitizeAISettingValue(name: string, value: string): string {
   const key = getInstanceSettingKey(name);
   if (key !== "AI") {
     return value;
@@ -134,9 +134,9 @@ instanceRoutes.post("/settings\\:batchGet", authOptional, async (c) => {
     const setting = await settingDB.getInstanceSetting(c.env.DB, name);
     const rawValue = setting?.value ?? "{}";
     const value = key === "AI"
-      ? sanitizePublicInstanceSettingValue(key, rawValue)
+      ? sanitizeAISettingValue(key, rawValue)
       : PUBLIC_INSTANCE_SETTING_KEYS.has(key) && !isAdmin
-        ? sanitizePublicInstanceSettingValue(key, rawValue)
+        ? sanitizeAISettingValue(key, rawValue)
         : rawValue;
     settings.push(formatInstanceSetting(name, value));
   }
@@ -155,7 +155,7 @@ instanceRoutes.get("/settings/*", authOptional, async (c) => {
     return c.json({ error: "Admin only" }, 403);
   }
 
-  const cacheKey = key === "AI" ? `instance:setting:${name}:${isAdmin ? "admin" : "public"}` : `instance:setting:${name}`;
+  const cacheKey = key === "AI" ? `instance:setting:${name}:${isAdmin ? "admin" : "public"}:safe-v1` : `instance:setting:${name}`;
   const cached = await getCachedJson(c.env.CACHE, cacheKey);
   if (cached) {
     return c.json(cached);
@@ -164,9 +164,9 @@ instanceRoutes.get("/settings/*", authOptional, async (c) => {
   const setting = await settingDB.getInstanceSetting(c.env.DB, name);
   const rawValue = setting?.value ?? "{}";
   const value = key === "AI"
-    ? sanitizePublicInstanceSettingValue(key, rawValue)
+    ? sanitizeAISettingValue(key, rawValue)
     : PUBLIC_INSTANCE_SETTING_KEYS.has(key) && !isAdmin
-      ? sanitizePublicInstanceSettingValue(key, rawValue)
+      ? sanitizeAISettingValue(key, rawValue)
       : rawValue;
   const response = formatInstanceSetting(name, value);
   await putCachedJson(c.env.CACHE, cacheKey, response, 300);
@@ -251,14 +251,14 @@ instanceRoutes.patch("/settings/*", authRequired, async (c) => {
   await settingDB.setSystemSetting(c.env.DB, name, valueStr, settingInput.description);
   const settingCacheKeys =
     key === "AI"
-      ? [`instance:setting:${name}:admin`, `instance:setting:${name}:public`]
+      ? [`instance:setting:${name}:admin`, `instance:setting:${name}:public`, `instance:setting:${name}:admin:safe-v1`, `instance:setting:${name}:public:safe-v1`]
       : [`instance:setting:${name}`];
   await deleteCachedKeys(c.env.CACHE, [
     "instance:profile",
     ...settingCacheKeys,
     ...(key === "STORAGE" ? ["instance:upload-config"] : []),
   ]);
-  const responseValue = key === "AI" ? sanitizePublicInstanceSettingValue(key, valueStr) : valueStr;
+  const responseValue = key === "AI" ? sanitizeAISettingValue(key, valueStr) : valueStr;
   return c.json(formatInstanceSetting(name, responseValue));
 });
 
