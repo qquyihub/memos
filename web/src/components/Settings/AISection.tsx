@@ -268,11 +268,19 @@ const AISection = () => {
       providers: existing
         ? prev.providers.map((provider) => provider.id === normalized.id ? normalized : provider)
         : [...prev.providers, normalized],
-      transcription: prev.transcription.providerId === normalized.id && !supports(normalized, "TRANSCRIPTION", providerTypes)
-        ? { providerId: "", model: "", language: "", prompt: "" }
+      transcription: prev.transcription.providerId === normalized.id
+        ? !supports(normalized, "TRANSCRIPTION", providerTypes)
+          ? { providerId: "", model: "", language: "", prompt: "" }
+          : existing && existing.type !== normalized.type
+            ? { ...prev.transcription, model: suggestedModel(spec, "TRANSCRIPTION") }
+            : prev.transcription
         : prev.transcription,
-      textGeneration: prev.textGeneration?.providerId === normalized.id && !supports(normalized, "TEXT_GENERATION", providerTypes)
-        ? null
+      textGeneration: prev.textGeneration?.providerId === normalized.id
+        ? !supports(normalized, "TEXT_GENERATION", providerTypes)
+          ? null
+          : existing && existing.type !== normalized.type
+            ? { ...prev.textGeneration, model: suggestedModel(spec, "TEXT_GENERATION") }
+            : prev.textGeneration
         : prev.textGeneration,
     }));
     void queryClient.invalidateQueries({ queryKey: aiKeys.providerModels(normalized.id) });
