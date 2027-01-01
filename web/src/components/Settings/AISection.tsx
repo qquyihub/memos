@@ -17,6 +17,8 @@ import { useTranslate } from "@/utils/i18n";
 import SettingGroup from "./SettingGroup";
 import SettingRow from "./SettingRow";
 import SettingSection from "./SettingSection";
+import TagSuggestionsPlayground from "./TagSuggestionsPlayground";
+import TranscriptionPlayground from "./TranscriptionPlayground";
 
 type LocalAIProvider = {
   id: string;
@@ -142,6 +144,8 @@ const AISection = () => {
   const [saving, setSaving] = useState(false);
   const [loadingSetting, setLoadingSetting] = useState(true);
   const [keyVisible, setKeyVisible] = useState(false);
+  const [tryingTags, setTryingTags] = useState(false);
+  const [tryingTranscription, setTryingTranscription] = useState(false);
 
   useEffect(() => {
     void fetchSetting(InstanceSetting_Key.AI)
@@ -194,6 +198,12 @@ const AISection = () => {
     editingProvider.type === draft.type &&
     resolvedEndpoint(editingProvider, providerTypes) === resolvedEndpoint(draft, providerTypes),
   );
+  const savedTextGeneration = savedConfig.current.textGeneration;
+  const savedTextGenerationProvider = savedConfig.current.providers.find((provider) => provider.id === savedTextGeneration?.providerId);
+  const savedTranscription = savedConfig.current.transcription;
+  const savedTranscriptionProvider = savedConfig.current.providers.find((provider) => provider.id === savedTranscription.providerId);
+  const textGenerationUnsaved = !isEqual(config.textGeneration, savedTextGeneration);
+  const transcriptionUnsaved = !isEqual(config.transcription, savedTranscription);
 
   const handleSave = async () => {
     if (saving) return;
@@ -387,6 +397,11 @@ const AISection = () => {
         title={t("setting.ai.text-generation-title")}
         description={t("setting.ai.text-generation-description")}
         showSeparator
+        actions={savedTextGenerationProvider ? (
+          <Button size="sm" variant="outline" onClick={() => setTryingTags(true)}>
+            {t("setting.ai.try-tags-title")}
+          </Button>
+        ) : undefined}
       >
         {textGenerationProviders.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("setting.ai.text-generation-empty-providers")}</p>
@@ -445,6 +460,11 @@ const AISection = () => {
         title={t("setting.ai.transcription-title")}
         description={t("setting.ai.transcription-description")}
         showSeparator
+        actions={savedTranscriptionProvider ? (
+          <Button size="sm" variant="outline" onClick={() => setTryingTranscription(true)}>
+            {t("setting.ai.try-transcription-title")}
+          </Button>
+        ) : undefined}
       >
         {transcriptionProviders.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("setting.ai.transcription-empty-providers")}</p>
@@ -531,6 +551,19 @@ const AISection = () => {
           {saving ? t("common.saving") : t("common.save")}
         </Button>
       </div>
+
+      <TagSuggestionsPlayground
+        open={tryingTags}
+        onOpenChange={setTryingTags}
+        source={savedTextGenerationProvider ? savedTextGenerationProvider.title + " · " + (savedTextGeneration?.model || "") : ""}
+        unsaved={textGenerationUnsaved}
+      />
+      <TranscriptionPlayground
+        open={tryingTranscription}
+        onOpenChange={setTryingTranscription}
+        source={savedTranscriptionProvider ? savedTranscriptionProvider.title + " · " + (savedTranscription.model || "") : ""}
+        unsaved={transcriptionUnsaved}
+      />
 
       <Dialog open={Boolean(editingProvider)} onOpenChange={(open) => !open && setEditingProvider(undefined)}>
         <DialogContent size="lg">
