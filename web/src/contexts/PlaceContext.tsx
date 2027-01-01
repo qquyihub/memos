@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { matchPath, useLocation } from "react-router-dom";
 
 export type PlaceSelection =
@@ -33,14 +33,14 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [place, setPlaceState] = useState<PlaceSelection>(readStoredPlace);
 
-  const setPlace = (nextPlace: PlaceSelection) => {
+  const setPlace = useCallback((nextPlace: PlaceSelection) => {
     setPlaceState(nextPlace);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nextPlace));
     } catch {
       // The in-memory selection still works when storage is unavailable.
     }
-  };
+  }, []);
 
   useEffect(() => {
     const spaceUid = matchPath({ path: "/spaces/:spaceUid", end: false }, location.pathname)?.params.spaceUid;
@@ -51,9 +51,9 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
     } else if (location.pathname === "/explore") {
       setPlace({ type: "explore" });
     }
-  }, [location.pathname]);
+  }, [location.pathname, setPlace]);
 
-  const value = useMemo(() => ({ place, setPlace }), [place]);
+  const value = useMemo(() => ({ place, setPlace }), [place, setPlace]);
 
   return <PlaceContext.Provider value={value}>{children}</PlaceContext.Provider>;
 }
