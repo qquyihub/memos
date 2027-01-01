@@ -437,6 +437,8 @@ test("public Space RSS exposes only public, normal, non-comment memos for that S
   assert.ok(!xml.includes("Archived public memo"));
   assert.ok(!xml.includes("Memo from another Space"));
   assert.ok(xml.indexOf("Newest public") < xml.indexOf("Older pinned"));
+  // Supplying an invalid private token must not silently downgrade to public RSS.
+  assert.equal((await request("/spaces/team/rss.xml?token=invalid")).status, 404);
 });
 
 test("member Space RSS uses the token owner's current read permissions and can be revoked", async () => {
@@ -467,6 +469,7 @@ test("member Space RSS uses the token owner's current read permissions and can b
   const listed = await request("/api/v1/spaces/team/rss-tokens", asUser("alice"));
   const listedBody = await listed.json();
   assert.equal(listed.status, 200);
+  assert.equal(listed.headers.get("Cache-Control"), "no-store");
   assert.equal(listedBody.tokens.length, 1);
   assert.equal(listedBody.tokens[0].uid, issued.token);
   assert.equal(JSON.stringify(listedBody).includes(issued.secret), false);
@@ -526,5 +529,31 @@ test("non-members cannot create or manage member Space RSS tokens", async () => 
     ...asUser("bob", {}),
   });
   assert.equal(denied.status, 404);
+  assert.equal((await request("/api/v1/spaces/team/rss-tokens", asUser("bob"))).status, 404);
+  assert.equal((await request("/api/v1/spaces/team/rss-tokens/fake-token", {
+    method: "DELETE",
+    ...asUser("bob", {}),
+  })).status, 404);
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM space_rss_token").get().count, 0);
+});
+
+test("each active Space member is limited to ten RSS tokens", async () => {
+  sqlite.exec(`
+    INSERT INTO space (id, uid, title) VALUES (1, 'team', 'Team');
+    INSERT INTO space_member (space_id, user_id, status, role) VALUES (1, 2, 'ACTIVE', 'USER');
+  `);
+
+  for (let index = 0; index < 10; index += 1) {
+    const response = await request("/api/v1/spaces/team/rss-tokens", {
+      method: "POST",
+      ...asUser("alice", {}),
+    });
+    assert.equal(response.status, 201);
+  }
+  const overflow = await request("/api/v1/spaces/team/rss-tokens", {
+    method: "POST",
+    ...asUser("alice", {}),
+  });
+  assert.equal(overflow.status, 429);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM space_rss_token WHERE space_id=1 AND user_id=2").get().count, 10);
 });
