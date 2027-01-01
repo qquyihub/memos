@@ -442,7 +442,7 @@ const AISection = () => {
       </SettingGroup>
 
       <SettingGroup
-        title={t("setting.ai.transcription-title")
+        title={t("setting.ai.transcription-title")}
         description={t("setting.ai.transcription-description")}
         showSeparator
       >
