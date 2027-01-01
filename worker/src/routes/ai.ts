@@ -311,10 +311,10 @@ export const transcribeAudioHandler = async (c: any) => {
     audioContentType = file.type || audioContentType;
     requestedLanguage = String(formData.get("language") || "");
   } else {
-    const body = await c.req.json<{
+    const body = await c.req.json() as {
       audio?: { content?: string; uri?: string; filename?: string; contentType?: string };
       language?: string;
-    }>();
+    };
     const audio = body.audio;
     if (!audio?.content) return c.json({ error: "No audio content provided" }, 400);
     audioData = decodeBase64Content(audio.content);
@@ -461,5 +461,3 @@ export const transcribeAudioHandler = async (c: any) => {
   }
   return c.json({ text });
 };
-
-aiRoutes.post("/ai\\:transcribe", authRequired, transcribeAudioHandler);
