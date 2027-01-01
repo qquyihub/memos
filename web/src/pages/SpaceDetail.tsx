@@ -178,7 +178,7 @@ const SpaceDetail = () => {
         <Empty />
         <p className="mt-3 text-sm text-muted-foreground">{t("space.not-found")}</p>
         <Link className="mt-3 text-sm text-primary hover:underline" to="/spaces">
-          {t("space.tab.memos")}
+          {t("space.back")}
         </Link>
       </div>
     );
@@ -190,7 +190,7 @@ const SpaceDetail = () => {
         <div className="mb-4 flex flex-row items-center justify-between gap-3">
           <Link className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground" to={`/spaces/${spaceUid}`}>
             <ArrowLeftIcon className="size-4" />
-            {t("space.back")}
+            {t("space.tab.memos")}
           </Link>
           {isAdmin && (
             <div className="flex items-center gap-1">
