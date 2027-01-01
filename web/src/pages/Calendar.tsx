@@ -94,7 +94,7 @@ const Calendar = () => {
   const nextMonth = new Date(year, month + 1, 1);
   const selectedDate = selectedDay && selectedDay >= 1 && selectedDay <= daysInMonth ? new Date(year, month, selectedDay) : undefined;
   const selectedDayStart = selectedDate ? new Date(year, month, selectedDay).getTime() / 1000 : 0;
-  const selectedDayEnd = selectedDate ? new Date(year, month, selectedDay + 1).getTime() / 1000 : 0;
+  const selectedDayEnd = selectedDate ? new Date(year, month, selectedDate.getDate() + 1).getTime() / 1000 : 0;
 
   return (
     <section className="@container w-full max-w-4xl min-h-full flex flex-col justify-start items-center sm:pt-3 md:pt-6 pb-8">
