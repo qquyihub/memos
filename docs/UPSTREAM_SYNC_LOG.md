@@ -29,6 +29,14 @@
 
 | 2027-01-01 | 26.11.3 / Space timeline and management separation | `feat/space-timeline-settings-split-20270101` / PR #11 merged | Adds a dedicated `/spaces/:spaceUid` shared timeline under MainLayout and moves Space metadata, members, invitations, and RSS controls to `/spaces/:spaceUid/settings`; constrains Space explorer context and preserves RSS controls | Backend, frontend tests and build passed; browser and multi-member permission checks remain open | Merged; partial implementation, not yet fully accepted |
 
+### 2027-01-01 — AI Provider API key write-only security (PR #17 candidate)
+
+- AI instance settings now redact provider `apiKey` for administrators as well as ordinary users, while retaining `apiKeySet` and a safe `apiKeyHint`.
+- Applied the same redaction to direct GET, batch GET and PATCH responses.
+- Versioned the AI setting cache key and invalidate both legacy and new keys so a previously cached administrator response cannot continue exposing a secret after rollout.
+- Added Worker regressions for admin/user direct GET, batch GET, PATCH response redaction, and server-side secret persistence.
+- Pending CI; no schema migration or change to the existing Workers AI transcription route.
+
 ## 记录规则
 
 每次同步都要写入：
