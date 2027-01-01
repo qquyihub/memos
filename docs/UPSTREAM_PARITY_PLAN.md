@@ -26,7 +26,7 @@
 - R2、S3 兼容存储、WebDAV；
 - Workers AI 转写；
 - 可选 KV；
-- RSS / Explore RSS（固定兼容地址：`/u/:username/rss.xml`、`/explore/rss.xml`；无登录、公开正常 Memo、最新 50 条、创建时间倒序、600 秒缓存）；
+- RSS / Explore RSS（固定兼容地址：`/u/:username/rss.xml`、`/explore/rss.xml`）；Space RSS（`/spaces/:spaceUid/rss.xml`，区分公开订阅与按当前成员权限筛选的专属 token 订阅；令牌哈希存储、可撤销、离开空间失效、成员 Feed no-store）；
 - SSE 实时刷新；
 - Wrangler 自动创建资源、迁移和部署脚本。
 
