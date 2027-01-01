@@ -295,6 +295,106 @@ aiRoutes.get("/ai/providers/:providerId/models", authRequired, async (c) => {
   }
 });
 
+export async function generateAIText(
+  provider: StoredAIProvider,
+  model: string,
+  systemPrompt: string,
+  userPrompt: string,
+): Promise<string> {
+  const endpoint = resolveAIProviderEndpoint(provider);
+  const type = Number(provider.type);
+  const apiKey = typeof provider.apiKey === "string" ? provider.apiKey : "";
+  const headers = new Headers({ Accept: "application/json", "Content-Type": "application/json" });
+  let url: URL;
+  let body: Record<string, any>;
+
+  if (type === 2) {
+    url = new URL(endpoint.toString());
+    url.pathname = url.pathname.replace(/\\/+$/, "") + "/models/" + encodeURIComponent(model) + ":generateContent";
+    headers.set("x-goog-api-key", apiKey);
+    body = {
+      system_instruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 1024 },
+    };
+  } else if (type === 3 || type === 8) {
+    url = new URL(endpoint.toString());
+    const basePath = url.pathname.replace(/\\/+$/, "");
+    url.pathname = /\\/v1$/i.test(basePath) ? basePath + "/messages" : basePath + "/v1/messages";
+    if (apiKey) headers.set("x-api-key", apiKey);
+    headers.set("anthropic-version", "2023-06-01");
+    body = {
+      model,
+      max_tokens: 1024,
+      system: systemPrompt,
+      messages: [{ role: "user", content: userPrompt }],
+    };
+  } else {
+    url = new URL(endpoint.toString());
+    url.pathname = url.pathname.replace(/\\/+$/, "") + "/chat/completions";
+    if (apiKey) headers.set("Authorization", "Bearer " + apiKey);
+    body = {
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      temperature: 0.2,
+    };
+  }
+
+  const timeoutSignal = AbortSignal.timeout(60_000);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      redirect: "manual",
+      signal: timeoutSignal,
+    });
+  } catch {
+    throw new Error(timeoutSignal.aborted ? "AI provider request timed out." : "Could not reach the configured AI provider.");
+  }
+  if (response.status >= 300 && response.status < 400) {
+    throw new Error("AI provider endpoint redirected the request; redirects are not followed.");
+  }
+  if (response.status === 401 || response.status === 403) {
+    throw new Error("AI provider rejected its API key or access policy.");
+  }
+  if (!response.ok) {
+    throw new Error("AI provider text generation failed (HTTP " + response.status + ").");
+  }
+
+  let payload: Record<string, any>;
+  try {
+    payload = await readProviderJSON(response);
+  } catch {
+    throw new Error("AI provider returned an invalid or oversized response.");
+  }
+
+  let generated = "";
+  if (type === 2) {
+    const parts = payload.candidates?.[0]?.content?.parts;
+    generated = Array.isArray(parts)
+      ? parts.map((part: any) => typeof part?.text === "string" ? part.text : "").filter(Boolean).join("\n")
+      : "";
+  } else if (type === 3 || type === 8) {
+    generated = Array.isArray(payload.content)
+      ? payload.content.map((part: any) => typeof part?.text === "string" ? part.text : "").filter(Boolean).join("\n")
+      : "";
+  } else {
+    const content = payload.choices?.[0]?.message?.content;
+    generated = typeof content === "string"
+      ? content
+      : Array.isArray(content)
+        ? content.map((part: any) => typeof part?.text === "string" ? part.text : "").filter(Boolean).join("\n")
+        : "";
+  }
+  if (!generated.trim()) throw new Error("AI provider returned no text.");
+  return generated.trim();
+}
+
 export const transcribeAudioHandler = async (c: any) => {
   const contentType = c.req.header("content-type") || "";
   let audioData: ArrayBuffer;
