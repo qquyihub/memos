@@ -144,7 +144,7 @@ const SpaceDetail = () => {
       await navigator.clipboard.writeText(url);
       toast.success(successMessage);
     } catch {
-      toast.error(t("message.succeed-copy-link"));
+      toast.error(t("space.rss-copy-failed"));
     }
   };
 
