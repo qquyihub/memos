@@ -165,6 +165,27 @@ test("AI provider API keys are write-only for admins and ordinary users", async 
   );
 });
 
+test("AI provider type catalog is available only to administrators and matches 26.11.3", async () => {
+  const anonymous = await request("/api/v1/ai/providerTypes");
+  assert.equal(anonymous.status, 401);
+
+  const forbidden = await request("/api/v1/ai/providerTypes", asUser("alice"));
+  assert.equal(forbidden.status, 403);
+
+  const response = await request("/api/v1/ai/providerTypes", asUser("admin"));
+  assert.equal(response.status, 200);
+  const { providerTypes } = await response.json();
+  assert.deepEqual(providerTypes.map((provider) => provider.type), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.equal(providerTypes.length, 8);
+  assert.equal(providerTypes[0].apiKeyRequired, true);
+  assert.equal(providerTypes[5].local, true);
+  assert.equal(providerTypes[5].apiKeyRequired, false);
+  assert.equal(providerTypes[6].defaultEndpoint, "");
+  assert.ok(providerTypes[0].capabilities.some((capability) => capability.kind === "TEXT_GENERATION"));
+  assert.ok(providerTypes[0].capabilities.some((capability) => capability.kind === "TRANSCRIPTION"));
+  assert.ok(providerTypes[2].capabilities.every((capability) => capability.kind !== "TRANSCRIPTION"));
+});
+
 test("ordinary users cannot change their own account status", async () => {
   const response = await request("/api/v1/users/alice", { method: "PATCH", ...asUser("alice", { rowStatus: "ARCHIVED" }) });
   assert.equal(response.status, 403);
