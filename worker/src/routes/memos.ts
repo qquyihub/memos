@@ -1321,6 +1321,7 @@ memoRoutes.post("/:id/comments", authRequired, async (c) => {
     relatedMemoId: comment.id,
     type: "COMMENT",
   });
+  const createdComment = (await memoDB.getMemoById(c.env.DB, comment.id)) || comment;
 
   if (parentMemo.creator_id !== user.id) {
     const message = JSON.stringify({
@@ -1336,7 +1337,7 @@ memoRoutes.post("/:id/comments", authRequired, async (c) => {
   }
 
   await invalidateMemoDerivedCaches(c.env.CACHE, [user.username]);
-  const enrichedComment = await enrichMemo(c.env.DB, comment, user.username, user);
+  const enrichedComment = await enrichMemo(c.env.DB, createdComment, user.username, user);
   enqueueMemoWebhook(c, "memo.created", comment.creator_id, enrichedComment, user);
   return c.json(enrichedComment);
 });

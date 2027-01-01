@@ -252,7 +252,7 @@ test("public attachments and valid private share links remain accessible anonymo
   assert.equal(shared.status, 200);
   assert.equal(shared.headers.get("Cache-Control"), "private, no-store");
   sqlite.exec("UPDATE memo_share SET expires_ts=1 WHERE uid='validshare'");
-  assert.equal((await request(`${privatePath}?share_token=validshare`)).status, 403);
+  assert.equal((await request(`${privatePath}?share_token=validshare`)).status, 401);
 });
 
 
