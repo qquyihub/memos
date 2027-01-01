@@ -1,6 +1,6 @@
 # 官方功能对齐矩阵
 
-- 盘点日期：2027-01-01（已核查 PR #4–#12 合并后的 main；PR #13 正在开发）
+- 盘点日期：2027-01-01（已核查 PR #4–#17 合并后的 main；AI Provider 类型目录 API 由 PR #18 开发）
 - 稳定目标：usememos/memos 26.11.3
 - Preview 参考：26.12.0-rc.2
 - 本文件记录当前分支检查结果；“已有基础”不等于已通过官方行为验收。
@@ -35,9 +35,9 @@
 | Space 排序 | 26.11.3 基线的统一 Space 选择 | 当前 Space 列表与切换逻辑 | 待评估 | P2 | 位置切换、长列表、键盘操作 |
 | 标签 | 提取、筛选、统计和导航 | web/src/components/TagTree.tsx、MemoFilters | 已有基础 | P1 | 计数范围、标签规则、大小写 |
 | AI 标签建议 | 草稿生成建议并偏好常用标签 | 当前只有基础编辑器建议与 Workers AI 转写路由 | 待开发 | P2 | 提供商、限流、空结果和失败提示 |
-| AI Provider | 多 Provider 类型、模型目录、连通性检查、Playground | worker/src/routes/ai.ts、instance.ts、web/src/components/Settings/AISection.tsx | 部分对齐 | P1 | PR #17 修复 API Key 只写不读及旧缓存隔离；多 Provider 目录、模型列表、连通性和 Playground 仍待开发 |
+| AI Provider | 多 Provider 类型、模型目录、连通性检查、Playground | worker/src/routes/ai.ts、instance.ts、web/src/components/Settings/AISection.tsx | 部分对齐 | P1 | PR #17 完成 API Key 只写不读及旧缓存隔离；本 PR 新增 8 种 Provider 类型目录 API；模型列表、真实连接检查、多 Provider 设置 UI 和 Playground 仍待开发 |
 | 音频转写 | 录音上传并返回转写文字 | worker/src/routes/ai.ts | 已有基础 | P2 | 文件限制、模型失败、语言、重试 |
-| 日历 | 月视图、日期跳转、同日多条 Memo，并遵循当前作者或 Space Place | web/src/pages/Calendar.tsx、PlaceContext、buildMemoCreatorFilter | 部分对齐 | P1 | PR #13 增加 Space 过滤；PR #15 补 Home 作者过滤；仍需浏览器验收与 +N more 行为核对 |
+| 日历 | 月视图、日期跳转、同日多条 Memo，并遵循当前作者或 Space Place | web/src/pages/Calendar.tsx、calendar-utils.ts、PlaceContext、buildMemoCreatorFilter | 部分对齐 | P1 | PR #13 增加 Space 过滤；PR #15 补 Home 作者过滤；PR #16 补完整月份分页与本地化 +N more；仍需浏览器验收时间基准、月选择器与完整布局 |
 | 地图 | 带位置 Memo 的地图展示，并遵循当前作者或 Space Place | web/src/pages/Map.tsx、UserMemoMap、PlaceContext | 部分对齐 | P2 | PR #13 增加 Space 过滤；PR #15 补 Home 作者过滤；仍需验收聚合、定位范围和加载状态 |
 | Memo Views | 保存过滤条件并再次使用 | worker/src/routes/users.ts、web/src/pages/MemoViews.tsx | 已有基础 | P2 | CEL 兼容、图标、排序、权限 |
 | 附件库 | 媒体、音频、文档及未关联文件，并遵循当前作者或 Space Place | worker/src/routes/attachments.ts、useAttachmentLibrary、PlaceContext | 部分对齐 | P1 | PR #13 增加 Space 过滤；PR #15 补 Memo creator 过滤并保留本人未关联附件；仍需分页和权限验收 |

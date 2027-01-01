@@ -74,6 +74,8 @@
 
 - [ ] Workers AI 转写仍可用。
 - [ ] AI Provider 密钥不返回前端。
+- [ ] AI Provider 类型目录仅管理员可读取，并完整返回 26.11.3 的 8 种类型、默认 endpoint、API Key 规则、API Key 获取链接、本地服务标记和能力。
+- [ ] 未知 Provider 类型不被 UI 或 API 静默当作 OpenAI。
 - [ ] Provider 连接失败有安全错误提示。
 - [ ] AI 标签建议可用、限流且可关闭。
 - [ ] AI 语义搜索默认关闭并明确数据发送范围。
@@ -169,7 +171,7 @@
 - [ ] 全局页面（Calendar、Map、Attachments、Inbox、Settings）与当前 Space scope 的保留行为完成后续验收。
 
 
-## AI Provider 密钥安全（PR #17 candidate）
+## AI Provider 密钥安全（PR #17 merged）
 
 - [ ] 管理员读取 AI Setting 时响应不包含原始 apiKey，也不信任客户端写入的未脱敏 apiKeyHint。
 - [ ] 普通用户读取 AI Setting 时响应不包含原始 apiKey。

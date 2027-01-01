@@ -10,7 +10,7 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | `c42e14bd59895063c9d7bb637748db1a7bfed7ca`（PR #13 merge commit） |
+| 本仓库 main 检查时 HEAD | `999077c1399f3411f60839327d8b45510a8bfa44`（PR #17 merge 后） |
 | 本仓库检查日期 | 2027-01-01 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
@@ -29,13 +29,37 @@
 
 | 2027-01-01 | 26.11.3 / Space timeline and management separation | `feat/space-timeline-settings-split-20270101` / PR #11 merged | Adds a dedicated `/spaces/:spaceUid` shared timeline under MainLayout and moves Space metadata, members, invitations, and RSS controls to `/spaces/:spaceUid/settings`; constrains Space explorer context and preserves RSS controls | Backend, frontend tests and build passed; browser and multi-member permission checks remain open | Merged; partial implementation, not yet fully accepted |
 
-### 2027-01-01 — AI Provider API key write-only security (PR #17 candidate)
+### 2027-01-01 — Creator Place and Memo context actions (PR #15 merged)
+
+- Home now scopes Calendar, Map, and Attachment Library to the current user's authored memos; Explore remains global readable scope; Space uses the selected shared Space scope.
+- Attachment creator filtering is enforced by Worker queries and preserves the current user's own unattached files while retaining memo visibility authorization.
+- Carries PR #14's Memo-card right-click More menu behavior, preserving native browser context menus for links, images, media, controls, editable content and selected text.
+- Added Worker regressions for creator scope, public memo visibility, unattached files, malformed filters and context-menu target handling.
+- Backend and frontend CI passed. Browser verification on desktop and mobile remains open. Merge commit: `c620a3ea092e5e0ed3a6a27fc9195b092aa52cf7`.
+
+### 2027-01-01 — Calendar month pagination and overflow (PR #16 merged)
+
+- Replaced the one-shot month query with automatic pagination so months are not silently truncated at 1,000 memos.
+- Day cells show two rows on narrow screens and three on desktop, with localized `+N more` for remaining entries.
+- Corrected selected-day end calculation to use the next local calendar date across daylight-saving transitions.
+- Added day-preview unit tests. Backend and frontend CI passed; browser layout and calendar interaction verification remain open.
+- Merge commit: `e742df7dc95191bc7b38dcc6de8ca1704bc70df4`.
+
+### 2027-01-01 — AI Provider API key write-only security (PR #17 merged)
 
 - AI instance settings now redact provider `apiKey` for administrators as well as ordinary users, while retaining `apiKeySet` and deriving a masked `apiKeyHint` from the stored key instead of trusting a persisted hint.
 - Applied the same redaction to direct GET and PATCH responses; the existing batch handler also uses the same sanitizer, although its route is not exposed by the current API route contract.
 - Versioned the AI setting cache key and invalidate both legacy and new keys so a previously cached administrator response cannot continue exposing a secret after rollout.
-- Added Worker regressions for admin/user direct GET, batch GET, PATCH response redaction, and server-side secret persistence.
-- Pending CI; no schema migration or change to the existing Workers AI transcription route.
+- Added Worker regressions for admin/user direct GET, PATCH response redaction, spoofed unmasked apiKeyHint prevention, and server-side secret persistence.
+- PR #17 merged after backend tests, frontend tests and production build succeeded; no schema migration or change to the existing Workers AI transcription route.
+
+### 2027-01-01 — AI Provider type catalog API (PR #18 candidate)
+
+- Added the administrator-only `GET /api/v1/ai/providerTypes` endpoint.
+- Returns the eight 26.11.3 provider types in upstream picker order, including default endpoint, API-key requirement and URL, local-service marker, and supported capabilities with suggested models.
+- Type numeric values follow the stable `InstanceSetting.AIProviderType` enum: OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Ollama, OpenAI-compatible, and Anthropic-compatible.
+- Added route tests for unauthenticated denial, ordinary-user denial, catalog size/order, and capability metadata.
+- This is catalog discovery only: model listing, connection validation, provider-specific calls, and the settings UI remain incomplete. No D1 migration or RSS changes.
 
 ## 记录规则
 
