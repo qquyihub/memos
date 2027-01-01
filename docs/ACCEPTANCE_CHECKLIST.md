@@ -169,7 +169,7 @@
 - [ ] 全局页面（Calendar、Map、Attachments、Inbox、Settings）与当前 Space scope 的保留行为完成后续验收。
 
 
-## AI Provider 密钥安全（PR #17 candidate）
+## AI Provider 密钥安全（PR #17 merged）
 
 - [ ] 管理员读取 AI Setting 时响应不包含原始 apiKey，也不信任客户端写入的未脱敏 apiKeyHint。
 - [ ] 普通用户读取 AI Setting 时响应不包含原始 apiKey。
