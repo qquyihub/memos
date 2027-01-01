@@ -512,7 +512,7 @@ const AISection = () => {
                       size="icon"
                       variant="ghost"
                       className="absolute right-1 top-0.5"
-                      aria-label={keyVisible ? t("auth.hide-password") : t("auth.show-password")}
+                      aria-label={keyVisible ? t("setting.ai.hide-api-key") : t("setting.ai.show-api-key")}
                       onClick={() => setKeyVisible((value) => !value)}
                     >
                       {keyVisible ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
