@@ -88,7 +88,7 @@
 - Implements OpenAI-compatible multipart transcription and Gemini inline-audio transcription; OpenRouter / OpenAI-compatible endpoints use the OpenAI transcription protocol.
 - Preserves text-generation configuration in settings and clears provider references when deleting or changing a provider that no longer supports the selected capability.
 - Adds Worker request tests for OpenAI-compatible and Gemini transcription, including server-side authorization headers and response parsing.
-- Pending CI and browser QA. SuggestTags / text-generation execution and Playground remain incomplete. No D1 migration or production deployment.
+- Backend typecheck/security regressions and frontend tests/build passed. Cloudflare Workers preview build failed and reported `Not deployed`; this is consistent with the recurring Cloudflare build-integration failure on earlier PRs and must be resolved separately before deployment. Browser QA remains open. SuggestTags / text-generation execution and Playground remain incomplete. No D1 migration or production deployment.
 
 ## 记录规则
 
