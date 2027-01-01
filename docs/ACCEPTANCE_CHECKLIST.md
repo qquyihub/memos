@@ -73,7 +73,11 @@
 ## 5. AI / 集成
 
 - [ ] Workers AI 转写仍可用。
-- [ ] AI Provider 密钥不返回前端。
+- [ ] AI Provider 密钥不返回前端，AI Setting 只允许管理员读取。
+- [ ] 更新 AI Provider 时，未变化的连接可安全复用已存密钥；Provider 类型或 endpoint 变化时必须重新提交密钥。
+- [ ] 新增或变更的 Provider 在保存前进行连接检查；未变化的 Provider 不因外部服务暂时不可用而阻止其他设置保存。
+- [ ] Provider 类型、重复 ID、标题、endpoint、API Key 和能力模型关联均由 Worker 服务端校验。
+- [ ] Cloudflare Workers AI 内置转写保留原有功能，不要求 BYOK API Key。
 - [ ] AI Provider 类型目录仅管理员可读取，并完整返回 26.11.3 的 8 种类型、默认 endpoint、API Key 规则、API Key 获取链接、本地服务标记和能力。
 - [ ] 未知 Provider 类型不被 UI 或 API 静默当作 OpenAI。
 - [ ] Provider 模型列表 API 仅管理员可访问，按 provider ID 读取已保存配置。
