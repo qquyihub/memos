@@ -168,7 +168,7 @@
 
 ## AI Provider 密钥安全（PR #17 candidate）
 
-- [ ] 管理员读取 AI Setting 时响应不包含原始 apiKey。
+- [ ] 管理员读取 AI Setting 时响应不包含原始 apiKey，也不信任客户端写入的未脱敏 apiKeyHint。
 - [ ] 普通用户读取 AI Setting 时响应不包含原始 apiKey。
 - [ ] PATCH 更新 AI Setting 后响应不回显新密钥，D1 中仍正确保存密钥。
 - [ ] AI Setting 缓存升级后不再读取旧版管理员缓存中的原始密钥；更新设置时清理旧、新缓存键。
