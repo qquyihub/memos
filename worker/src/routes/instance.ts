@@ -133,7 +133,7 @@ function readAIProviderType(value: unknown): number {
 }
 
 function normalizeAIEndpoint(type: number, rawEndpoint: unknown): string {
-  const endpoint = typeof rawEndpoint === "string" ? rawEndpoint.trim().replace(/\\/+$/, "") : "";
+  const endpoint = typeof rawEndpoint === "string" ? rawEndpoint.trim().replace(/\/+$/, "") : "";
   if (!endpoint && (type === 7 || type === 8)) {
     throw new Error("Provider endpoint is required for compatible provider types.");
   }
@@ -224,7 +224,7 @@ function prepareAISettingForWrite(
       try {
         previousEndpoint = normalizeAIEndpoint(Number(previous.type), previous.endpoint);
       } catch {
-        previousEndpoint = typeof previous.endpoint === "string" ? previous.endpoint.trim().replace(/\\/+$/, "") : "";
+        previousEndpoint = typeof previous.endpoint === "string" ? previous.endpoint.trim().replace(/\/+$/, "") : "";
       }
     }
     const sameConnection = !!previous && Number(previous.type) === type && previousEndpoint === endpoint;
