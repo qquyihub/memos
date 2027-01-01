@@ -294,6 +294,32 @@ test("Space-filtered attachment library respects Space placement and memo visibi
   assert.equal(malformed.status, 400);
 });
 
+test("creator-filtered attachment library follows memo authors and preserves own unused files", async () => {
+  sqlite.exec(`
+    INSERT INTO memo (id, uid, creator_id, content, visibility) VALUES
+      (4, 'alice-public-memo', 2, 'Alice public memo', 'PUBLIC'),
+      (5, 'bob-public-memo', 3, 'Bob public memo', 'PUBLIC');
+  `);
+  addAttachment({ uid: "alice-memo-file", memoId: 4 });
+  addAttachment({ uid: "bob-memo-file", memoId: 5 });
+  addAttachment({ uid: "alice-unused-file", memoId: null, creatorId: 2 });
+
+  const filter = encodeURIComponent('creator == "users/alice"');
+  const alice = await request(`/api/v1/attachments?filter=${filter}`, asUser("alice"));
+  assert.equal(alice.status, 200);
+  assert.deepEqual((await alice.json()).attachments.map((item) => item.name).sort(), [
+    "attachments/alice-memo-file",
+    "attachments/alice-unused-file",
+  ]);
+
+  const bob = await request(`/api/v1/attachments?filter=${filter}`, asUser("bob"));
+  assert.equal(bob.status, 200);
+  assert.deepEqual((await bob.json()).attachments.map((item) => item.name), ["attachments/alice-memo-file"]);
+
+  const malformed = await request("/api/v1/attachments?filter=creator%20%3D%3D%20%22users%2Falice%22%20%7C%7C%20true", asUser("alice"));
+  assert.equal(malformed.status, 400);
+});
+
 test("Space placement never grants its former author access to a SPACE-audience memo", async () => {
   sqlite.exec("INSERT INTO space (id, uid, title) VALUES (1, 'team', 'Team'); INSERT INTO space_member (space_id, user_id, status, role) VALUES (1, 2, 'ACTIVE', 'USER'); INSERT INTO memo (id, uid, creator_id, content, visibility, space_id) VALUES (4, 'former-member-space-memo', 2, 'space fixture', 'SPACE', 1);");
   const path = addAttachment({ uid: "former-member-space-file", memoId: 4 });
