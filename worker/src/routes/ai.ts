@@ -505,7 +505,7 @@ export const suggestTagsHandler = async (c: any) => {
   const windowStart = Math.floor(now / 3600) * 3600;
   const usage = await c.env.DB.prepare(
     "INSERT INTO ai_suggest_tag_rate_limits (user_id, window_start, request_count) VALUES (?, ?, 1) ON CONFLICT(user_id, window_start) DO UPDATE SET request_count = request_count + 1 RETURNING request_count"
-  ).bind(String(user.id), windowStart).first<{ request_count: number }>();
+  ).bind(String(user.id), windowStart).first() as { request_count: number } | null;
   if (Number(usage?.request_count || 0) > SUGGEST_TAGS_MAX_PER_HOUR) {
     return c.json({ error: "AI tag suggestion limit reached; try again later" }, 429);
   }
