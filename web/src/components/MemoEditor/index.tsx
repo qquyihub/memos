@@ -6,7 +6,7 @@ import { useInstance } from "@/contexts/InstanceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { useTagCounts, userKeys } from "@/hooks/useUserQueries";
-import { useSuggestTags } from "@/hooks/useAIQueries";
+import { useAIFeatures, useSuggestTags } from "@/hooks/useAIQueries";
 import { handleError } from "@/lib/error";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
@@ -52,15 +52,16 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
   const editorRef = useRef<EditorRefActions>(null);
   const { state, actions, dispatch } = useEditorContext();
   const { userGeneralSetting } = useAuth();
-  const { profile, memoRelatedSetting } = useInstance();
+  const { memoRelatedSetting } = useInstance();
+  const { data: aiFeatures } = useAIFeatures();
   const { data: tagCounts = {} } = useTagCounts(true);
   const { mutateAsync: suggestTags, isPending: isSuggestingTags } = useSuggestTags();
   const [isAudioRecorderOpen, setIsAudioRecorderOpen] = useState(false);
   const [isTranscribingAudio, setIsTranscribingAudio] = useState(false);
 
   const memoName = memo?.name;
-  const canTranscribe = Boolean((profile as any)?.aiFeatures?.transcription);
-  const canSuggestTags = Boolean((profile as any)?.aiFeatures?.tagSuggestions);
+  const canTranscribe = Boolean(aiFeatures?.transcription);
+  const canSuggestTags = Boolean(aiFeatures?.tagSuggestions);
 
   // Get default visibility from user settings
   const defaultVisibility = userGeneralSetting?.memoVisibility ? convertVisibilityFromString(userGeneralSetting.memoVisibility) : undefined;
