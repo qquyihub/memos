@@ -10,7 +10,7 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | `a968681131ae6108c0c7c5e1e24a8da11bec5c59`（PR #22 merge 后） |
+| 本仓库 main 检查时 HEAD | `bf3634fa06f244fcaca44018a92b9fa6bcae68f4`（PR #23 merge 后） |
 | 本仓库检查日期 | 2027-01-01 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
@@ -37,13 +37,13 @@
 - Added Worker regressions for creator scope, public memo visibility, unattached files, malformed filters and context-menu target handling.
 - Backend and frontend CI passed. Browser verification on desktop and mobile remains open. Merge commit: `c620a3ea092e5e0ed3a6a27fc9195b092aa52cf7`.
 
-### 2027-01-01 — Calendar month pagination and overflow (PR #16 merged)
+### 2027-01-01 — Calendar month pagination and overflow (PR #16 merged into feature branch only; not in main)
 
-- Replaced the one-shot month query with automatic pagination so months are not silently truncated at 1,000 memos.
+- This change was merged into `feat/creator-place-scope-20270101`, not into `main`; inspection of current main showed the one-shot 1,000-memo query was still present. PR #24 ports the calendar pagination and overflow changes onto main.
 - Day cells show two rows on narrow screens and three on desktop, with localized `+N more` for remaining entries.
 - Corrected selected-day end calculation to use the next local calendar date across daylight-saving transitions.
 - Added day-preview unit tests. Backend and frontend CI passed; browser layout and calendar interaction verification remain open.
-- Merge commit: `e742df7dc95191bc7b38dcc6de8ca1704bc70df4`.
+- Feature-branch merge commit: `e742df7dc95191bc7b38dcc6de8ca1704bc70df4`; it is not part of main history.
 
 ### 2027-01-01 — AI Provider API key write-only security (PR #17 merged)
 
@@ -101,13 +101,22 @@
 - Adds OpenAI and Gemini SuggestTags request tests, per-user rate-limit test and Profile redaction / readiness test.
 - Backend typecheck/security regressions and frontend tests/build passed. Cloudflare Workers preview build failed and reported `Not deployed`, consistent with the recurring integration failure on previous PRs. D1 migration `0006` is included and exercised in tests but has not been applied to production. Browser QA remains open; no production deployment.
 
-### 2027-01-01 — AI Playgrounds (PR #23 candidate)
+### 2027-01-01 — AI Playgrounds (PR #23 merged)
 
 - Adds a saved-configuration source label and unsaved-change warning.
 - Adds a Tag Suggestions Playground that runs the same SuggestTags endpoint as the memo editor, with candidate tags from the administrator's own tag vocabulary.
 - Adds a Transcription Playground with microphone recording and audio-file upload, reusing the same transcription service as the memo editor.
 - Extends API requests with AbortSignal support; closing either playground cancels pending requests, and closing the transcription playground releases microphone resources.
-- Backend and frontend tests/build passed. Cloudflare Workers Builds check failed again with no GitHub annotations; the dashboard build log is required to identify the cause. This PR changes only frontend code and does not modify Worker APIs or D1 migrations. Browser QA remains open.
+- Backend and frontend tests/build passed. Cloudflare Workers Builds check failed again with no GitHub annotations; the dashboard build log is required to identify the cause. This PR changes only frontend code and does not modify Worker APIs or D1 migrations. Browser QA remains open. PR #23 is merged.
+
+### 2027-01-01 — Calendar completeness and responsive day view (PR #24 candidate)
+
+- Ports PR #16's automatic month pagination and localized `+N more` behavior onto the actual main branch; PR #16 had only been merged into a feature branch and was not present in main.
+- Adds a native month picker, clickable adjacent-month dates, accessible day labels / selected state, and a responsive day memo panel.
+- Uses local calendar-day start / next-day boundaries rather than adding a fixed 86,400 seconds, avoiding daylight-saving boundary errors.
+- Adds retry handling for month pagination errors and unit tests for day overflow and local date boundaries.
+- Retains current Place filtering for Home / Explore / Space.
+- Pending CI and browser QA. No Worker API or D1 migration changes.
 
 ## 记录规则
 
