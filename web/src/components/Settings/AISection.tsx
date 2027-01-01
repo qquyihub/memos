@@ -38,6 +38,7 @@ type LocalTranscription = {
 type AIFormState = {
   providers: LocalAIProvider[];
   transcription: LocalTranscription;
+  textGeneration: { providerId: string; model: string } | null;
 };
 
 const BUILTIN_PROVIDER_ID = "cloudflare-ai";
@@ -89,6 +90,9 @@ function deriveConfig(aiSetting: any): AIFormState {
       language: transcription?.language || "",
       prompt: transcription?.prompt || "",
     },
+    textGeneration: aiSetting?.textGeneration
+      ? { providerId: aiSetting.textGeneration.providerId || "", model: aiSetting.textGeneration.model || "" }
+      : null,
   };
 }
 
@@ -107,7 +111,7 @@ function suggestedModel(spec: any, kind: string): string {
 function supports(provider: LocalAIProvider, kind: string, types: any[]): boolean {
   if (provider.id === BUILTIN_PROVIDER_ID) return kind === "TRANSCRIPTION";
   const spec = findSpec(types, provider.type);
-  return !spec || spec.capabilities?.some((capability: any) => capability.kind === kind);
+  return types.length === 0 || Boolean(spec?.capabilities?.some((capability: any) => capability.kind === kind));
 }
 
 function newProvider(types: any[], t: (key: string) => string): LocalAIProvider {
@@ -171,6 +175,12 @@ const AISection = () => {
     Boolean(transcriptionProvider && transcriptionProvider.id !== BUILTIN_PROVIDER_ID),
   );
   const transcriptionProviders = config.providers.filter((provider) => supports(provider, "TRANSCRIPTION", providerTypes));
+  const isEditingProvider = Boolean(editingProvider && config.providers.some((provider) => provider.id === editingProvider.id));
+  const canReuseDraftKey = Boolean(
+    editingProvider?.apiKeySet && draft &&
+    editingProvider.type === draft.type &&
+    resolvedEndpoint(editingProvider, providerTypes) === resolvedEndpoint(draft, providerTypes),
+  );
 
   const handleSave = async () => {
     if (saving) return;
@@ -197,8 +207,7 @@ const AISection = () => {
             }
           : null,
       };
-      const textGeneration = (originalSetting as any).textGeneration;
-      if (textGeneration) value.textGeneration = textGeneration;
+      value.textGeneration = config.textGeneration;
 
       await updateSetting({
         name: "instance/settings/AI",
@@ -229,6 +238,10 @@ const AISection = () => {
       setProviderError(t("setting.ai.endpoint-required"));
       return;
     }
+    if (spec.local && !draft.endpoint.trim()) {
+      setProviderError(t("setting.ai.worker-endpoint-required"));
+      return;
+    }
     const existing = config.providers.find((provider) => provider.id === draft.id);
     const sameConnection = Boolean(
       existing &&
@@ -257,6 +270,7 @@ const AISection = () => {
       transcription: prev.transcription.providerId === deleteTarget.id
         ? { providerId: "", model: "", language: "", prompt: "" }
         : prev.transcription,
+      textGeneration: prev.textGeneration?.providerId === deleteTarget.id ? null : prev.textGeneration,
     }));
     setDeleteTarget(undefined);
   };
@@ -424,7 +438,7 @@ const AISection = () => {
       <Dialog open={Boolean(editingProvider)} onOpenChange={(open) => !open && setEditingProvider(undefined)}>
         <DialogContent size="lg">
           <DialogHeader>
-            <DialogTitle>{editingProvider?.apiKeySet ? t("setting.ai.edit-provider") : t("setting.ai.add-provider")}</DialogTitle>
+            <DialogTitle>{isEditingProvider ? t("setting.ai.edit-provider") : t("setting.ai.add-provider")}</DialogTitle>
             <DialogDescription>{t("setting.ai.dialog-description")}</DialogDescription>
           </DialogHeader>
           {draft && (
@@ -474,7 +488,7 @@ const AISection = () => {
                       type={keyVisible ? "text" : "password"}
                       value={draft.apiKey}
                       onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })}
-                      placeholder={draft.apiKeySet ? t("setting.ai.keep-api-key") : ""}
+                      placeholder={canReuseDraftKey ? t("setting.ai.keep-api-key") : ""}
                       autoComplete="off"
                       spellCheck={false}
                       autoCapitalize="off"
@@ -490,7 +504,7 @@ const AISection = () => {
                       {keyVisible ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
                     </Button>
                   </div>
-                  {draft.apiKeySet && <p className="text-xs text-muted-foreground">{t("setting.ai.current-key", { key: draft.apiKeyHint || t("setting.ai.configured") })}</p>}
+                  {canReuseDraftKey && <p className="text-xs text-muted-foreground">{t("setting.ai.current-key", { key: draft.apiKeyHint || t("setting.ai.configured") })}</p>}
                 </div>
               </div>
               {providerError && <p className="text-sm text-destructive">{providerError}</p>}
