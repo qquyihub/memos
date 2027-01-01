@@ -91,9 +91,13 @@
 - [ ] D1 索引与查询计划已检查。
 - [ ] `GET /u/:username/rss.xml` 个人订阅地址保持兼容，匿名可访问。
 - [ ] `GET /explore/rss.xml` Explore 订阅地址保持兼容，匿名可访问。
-- [ ] 两个 Feed 都只包含最新 50 条公开、正常状态、非评论 Memo，不包含 PRIVATE / PROTECTED / SPACE / ARCHIVED。
-- [ ] 两个 Feed 都按创建时间倒序，置顶状态不改变订阅顺序。
-- [ ] RSS XML / Atom self link 正确转义与输出，Content-Type 正确，公开缓存为 600 秒。
+- [ ] Space 公开 RSS `GET /spaces/:spaceUid/rss.xml` 只包含目标 Space 的最新 50 条 `PUBLIC` / `NORMAL` 非评论 Memo。
+- [ ] Space 成员 RSS 按 token 所属成员的当前可读权限返回 `PUBLIC` / `PROTECTED` / `SPACE` 及本人 `PRIVATE` Memo，不包含其他成员的 PRIVATE Memo。
+- [ ] 成员 token 仅存 SHA-256 摘要，创建时明文只返回一次，且每成员每 Space 最多 10 个。
+- [ ] 成员可查看和撤销自己的 token；非成员不能创建、查看或撤销 token。
+- [ ] 成员离开/被移出 Space 时所有 token 被删除；重新加入后旧 token 不会恢复。
+- [ ] 带 token 的成员 Feed 使用 `Cache-Control: private, no-store`，公开 Feed 使用 600 秒公开缓存。
+- [ ] 所有 Feed 按创建时间倒序、排除评论和归档 Memo，XML 转义正确；个人与 Explore 既有地址保持不变。
 - [ ] RSS 路由拥有自动化回归测试，页面和导航重构不得破坏第三方订阅地址。
 - [ ] SSE 重连、重复事件和刷新合并正确。
 
