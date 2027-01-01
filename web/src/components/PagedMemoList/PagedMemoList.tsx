@@ -31,6 +31,8 @@ interface Props {
   showMemoEditor?: boolean;
   /** Default space placement for the inline editor, e.g. `spaces/team`. */
   defaultSpace?: string;
+  /** Unique draft cache key for an editor scoped to a specific timeline. */
+  editorCacheKey?: string;
   /** Overrides the date derived from the active filters for the inline editor. */
   defaultCreateTime?: Date;
 }
@@ -166,7 +168,7 @@ const PagedMemoList = (props: Props) => {
               <Suspense fallback={null}>
                 <MemoEditor
                   className="mb-2"
-                  cacheKey="home-memo-editor"
+                  cacheKey={props.editorCacheKey ?? "home-memo-editor"}
                   placeholder={t("editor.any-thoughts")}
                   defaultCreateTime={defaultCreateTime}
                   defaultSpace={props.defaultSpace}
