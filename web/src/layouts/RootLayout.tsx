@@ -3,7 +3,7 @@ import { Outlet, useLocation, useSearchParams } from "react-router-dom";
 import usePrevious from "react-use/lib/usePrevious";
 import Navigation from "@/components/Navigation";
 import { useInstance } from "@/contexts/InstanceContext";
-import { MemoFilterProvider, useMemoFilterContext } from "@/contexts/MemoFilterContext";
+import { useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { PlaceProvider } from "@/contexts/PlaceContext";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
@@ -65,11 +65,9 @@ const RootLayoutContent = () => {
 };
 
 const RootLayout = () => (
-  <MemoFilterProvider>
-    <PlaceProvider>
-      <RootLayoutContent />
-    </PlaceProvider>
-  </MemoFilterProvider>
+  <PlaceProvider>
+    <RootLayoutContent />
+  </PlaceProvider>
 );
 
 export default RootLayout;
