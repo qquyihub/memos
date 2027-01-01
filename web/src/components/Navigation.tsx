@@ -65,7 +65,6 @@ const Navigation = (props: Props) => {
   const primaryNavLinks: NavLinkItem[] = currentUser
     ? [calendarNavLink, mapNavLink, viewsNavLink, attachmentsNavLink]
     : [calendarNavLink, signInNavLink];
-  const inboxAriaLabel = unreadCount > 0 ? `${t("common.inbox")}, ${unreadCount} unread` : t("common.inbox");
 
   return (
     <header className={cn("w-full h-full overflow-auto flex flex-col justify-between items-start gap-4", className)}>
