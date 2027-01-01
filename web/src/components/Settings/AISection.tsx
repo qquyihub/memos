@@ -43,7 +43,7 @@ type AIFormState = {
 const BUILTIN_PROVIDER_ID = "cloudflare-ai";
 const DEFAULT_TRANSCRIPTION_MODEL = "@cf/openai/whisper";
 
-function providerTypeLabel(type: number, t: (key: string) => string): string {
+function providerTypeLabel(type: number, t: ReturnType<typeof useTranslate>): string {
   switch (type) {
     case 1:
       return "OpenAI";
@@ -113,7 +113,7 @@ function supports(provider: LocalAIProvider, kind: string, types: any[]): boolea
   return types.length === 0 || Boolean(spec?.capabilities?.some((capability: any) => capability.kind === kind));
 }
 
-function newProvider(types: any[], t: (key: string) => string): LocalAIProvider {
+function newProvider(types: any[], t: ReturnType<typeof useTranslate>): LocalAIProvider {
   const first = types[0];
   return {
     id: crypto.randomUUID(),
