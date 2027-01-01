@@ -646,6 +646,11 @@ export const aiServiceClient = {
     return { models: data.models || [] };
   },
 
+  async suggestTags(req: { content: string; candidateTags?: string[] }) {
+    const data = await apiRequest<any>("POST", "/api/v1/ai:suggestTags", req);
+    return { tags: Array.isArray(data.tags) ? data.tags : [] };
+  },
+
   async transcribeAudio(_req: any) {
     return { text: "" };
   },
