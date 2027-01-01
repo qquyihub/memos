@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { usePlace } from "@/contexts/PlaceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useSpaces } from "@/hooks/useSpaceQueries";
 import { Routes } from "@/router";
@@ -32,23 +33,38 @@ const PlaceSwitcher = ({ collapsed = false }: Props) => {
   const currentUser = useCurrentUser();
   const location = useLocation();
   const navigate = useNavigate();
+  const { place, setPlace } = usePlace();
   const { data: spaces = [], isLoading } = useSpaces(currentUser?.name, { enabled: Boolean(currentUser) });
   const [createOpen, setCreateOpen] = useState(false);
 
-  const activeSpaceUid = getActiveSpaceUid(location.pathname);
-  const activeSpace = spaces.find((space) => getSpaceUid(space) === activeSpaceUid);
+  const routeSpaceUid = getActiveSpaceUid(location.pathname);
+  const activeSpaceName = routeSpaceUid ? `spaces/${routeSpaceUid}` : place.type === "space" ? place.spaceName : undefined;
+  const activeSpace = spaces.find((space) => space.name === activeSpaceName);
   const activeTitle = activeSpace?.title
-    ?? (activeSpaceUid
+    ?? (activeSpaceName
       ? t("space.spaces")
-      : location.pathname === Routes.EXPLORE
+      : place.type === "explore"
         ? t("common.explore")
         : location.pathname === Routes.SPACES
           ? t("space.spaces")
           : t("common.memos"));
 
+  const selectHome = () => {
+    setPlace({ type: "home" });
+    navigate(Routes.HOME);
+  };
+  const selectExplore = () => {
+    setPlace({ type: "explore" });
+    navigate(Routes.EXPLORE);
+  };
+  const selectSpace = (uid: string) => {
+    setPlace({ type: "space", spaceName: `spaces/${uid}` });
+    navigate(`${Routes.SPACES}/${uid}`);
+  };
+
   const handleSpaceCreated = (space: Space) => {
     const uid = getSpaceUid(space);
-    if (uid) navigate(`${Routes.SPACES}/${uid}`);
+    if (uid) selectSpace(uid);
   };
 
   return (
@@ -64,10 +80,10 @@ const PlaceSwitcher = ({ collapsed = false }: Props) => {
             <span className="flex min-w-0 items-center gap-2">
               {activeSpace ? (
                 <SpaceIcon icon={activeSpace.icon} className="size-7 text-base" />
-              ) : activeTitle === t("common.explore") ? (
-                <EarthIcon className="size-6 shrink-0" />
-              ) : activeTitle === t("space.spaces") ? (
+              ) : activeSpaceName ? (
                 <UsersIcon className="size-6 shrink-0" />
+              ) : place.type === "explore" ? (
+                <EarthIcon className="size-6 shrink-0" />
               ) : (
                 <LibraryIcon className="size-6 shrink-0" />
               )}
@@ -83,16 +99,16 @@ const PlaceSwitcher = ({ collapsed = false }: Props) => {
           className="max-h-[75vh] w-64 overflow-y-auto"
         >
           {currentUser && (
-            <DropdownMenuItem onSelect={() => navigate(Routes.HOME)} className={location.pathname === Routes.HOME ? "bg-accent" : ""}>
+            <DropdownMenuItem onSelect={selectHome} className={place.type === "home" && !routeSpaceUid ? "bg-accent" : ""}>
               <LibraryIcon className="size-4" />
               {t("common.memos")}
-              {location.pathname === Routes.HOME && <CheckIcon className="ml-auto size-4" />}
+              {place.type === "home" && !routeSpaceUid && <CheckIcon className="ml-auto size-4" />}
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem onSelect={() => navigate(Routes.EXPLORE)} className={location.pathname === Routes.EXPLORE ? "bg-accent" : ""}>
+          <DropdownMenuItem onSelect={selectExplore} className={place.type === "explore" && !routeSpaceUid ? "bg-accent" : ""}>
             <EarthIcon className="size-4" />
             {t("common.explore")}
-            {location.pathname === Routes.EXPLORE && <CheckIcon className="ml-auto size-4" />}
+            {place.type === "explore" && !routeSpaceUid && <CheckIcon className="ml-auto size-4" />}
           </DropdownMenuItem>
 
           {currentUser && (
@@ -104,13 +120,9 @@ const PlaceSwitcher = ({ collapsed = false }: Props) => {
               ) : spaces.length > 0 ? (
                 spaces.map((space) => {
                   const uid = getSpaceUid(space);
-                  const selected = uid === activeSpaceUid;
+                  const selected = space.name === activeSpaceName;
                   return (
-                    <DropdownMenuItem
-                      key={space.name}
-                      onSelect={() => navigate(`${Routes.SPACES}/${uid}`)}
-                      className={selected ? "bg-accent" : ""}
-                    >
+                    <DropdownMenuItem key={space.name} onSelect={() => selectSpace(uid)} className={selected ? "bg-accent" : ""}>
                       <SpaceIcon icon={space.icon} className="size-5 text-xs" />
                       <span className="min-w-0 flex-1 truncate">{space.title}</span>
                       {selected && <CheckIcon className="size-4 shrink-0" />}
@@ -132,9 +144,7 @@ const PlaceSwitcher = ({ collapsed = false }: Props) => {
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {currentUser && (
-        <CreateSpaceDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={handleSpaceCreated} />
-      )}
+      {currentUser && <CreateSpaceDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={handleSpaceCreated} />}
     </>
   );
 };

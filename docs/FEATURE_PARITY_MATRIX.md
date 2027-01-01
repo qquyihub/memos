@@ -1,6 +1,6 @@
 # 官方功能对齐矩阵
 
-- 盘点日期：2027-01-01（已核查 PR #4–#11 合并后的 main）
+- 盘点日期：2027-01-01（已核查 PR #4–#12 合并后的 main；PR #13 正在开发）
 - 稳定目标：usememos/memos 26.11.3
 - Preview 参考：26.12.0-rc.2
 - 本文件记录当前分支检查结果；“已有基础”不等于已通过官方行为验收。
@@ -37,13 +37,13 @@
 | AI 标签建议 | 草稿生成建议并偏好常用标签 | 当前只有基础编辑器建议与 Workers AI 转写路由 | 待开发 | P2 | 提供商、限流、空结果和失败提示 |
 | AI Provider | 多 Provider 类型、模型目录、连通性检查、Playground | worker/src/routes/ai.ts 主要实现转写；web/src/components/Settings/AISection.tsx | 部分对齐 | P1 | 服务端密钥、模型列表、连通性、超时 |
 | 音频转写 | 录音上传并返回转写文字 | worker/src/routes/ai.ts | 已有基础 | P2 | 文件限制、模型失败、语言、重试 |
-| 日历 | 月视图、日期跳转、同日多条 Memo | web/src/pages/Calendar.tsx、ActivityCalendar | 已有基础 | P1 | 同日条目、溢出显示、日期筛选 |
-| 地图 | 带位置 Memo 的地图展示 | web/src/pages/Map.tsx、UserMemoMap | 已有基础 | P2 | 位置权限、聚合、加载状态 |
+| 日历 | 月视图、日期跳转、同日多条 Memo，并遵循当前 Place | web/src/pages/Calendar.tsx、PlaceContext | 部分对齐 | P1 | PR #13 增加 Space 过滤；仍需验收月份/日期切换、多条 Memo 和 +N more 细节 |
+| 地图 | 带位置 Memo 的地图展示，并遵循当前 Place | web/src/pages/Map.tsx、UserMemoMap、PlaceContext | 部分对齐 | P2 | PR #13 增加 Space 过滤；仍需验收聚合、定位范围和加载状态 |
 | Memo Views | 保存过滤条件并再次使用 | worker/src/routes/users.ts、web/src/pages/MemoViews.tsx | 已有基础 | P2 | CEL 兼容、图标、排序、权限 |
-| 附件库 | 媒体、音频、文档及未关联文件 | worker/src/routes/attachments.ts、web/src/components/AttachmentLibrary | 已有基础 | P1 | 分类、分页、删除权限 |
+| 附件库 | 媒体、音频、文档及未关联文件，并遵循当前 Place | worker/src/routes/attachments.ts、useAttachmentLibrary、PlaceContext | 部分对齐 | P1 | PR #13 增加 Space 过滤并沿用附件可见性规则；仍需分页和权限验收 |
 | 附件存储 | R2 / S3 / WebDAV、大小限制和图片预处理 | worker/src/storage/index.ts、attachments.ts | 已有基础 | P0 | 对象键、Range、重复文件名、MIME |
 | 文件安全 | 私有附件授权、MIME 白名单和下载头 | worker/src/routes/files.ts | 已有基础 | P0 | 越权、过期会话、响应头 |
-| Inbox | 评论、提及和 Space 邀请 | worker/src/routes/users.ts、web/src/pages/Inboxes.tsx | 已有基础 | P1 | 未读、已读、归档、分页 |
+| Inbox | 评论、提及和 Space 邀请 | worker/src/routes/users.ts、web/src/pages/Inboxes.tsx、UserMenu | 已有基础 | P1 | PR #12 将入口移至账户菜单并保留未读数；视觉验收仍待完成 |
 | 账户与成员 | 用户资料、角色、状态和管理 | worker/src/routes/users.ts | 已有基础 | P1 | 最后管理员、角色变更、归档 |
 | PAT | 创建、查看、撤销及过期 | worker/src/routes/users.ts、worker/src/auth/pat.ts | 部分对齐 | P1 | 哈希存储、过期、撤销、查询成本 |
 | SSO | Identity Provider、登录回调、身份关联 | worker/src/routes/idp.ts、web/src/components/Settings/SSOSection.tsx | 已有基础 | P1 | 回调来源、redirect URI、身份冲突 |

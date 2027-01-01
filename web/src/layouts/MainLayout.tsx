@@ -4,6 +4,7 @@ import type { MemoExplorerContext } from "@/components/MemoExplorer";
 import { MemoExplorer, MemoExplorerDrawer } from "@/components/MemoExplorer";
 import MobileHeader from "@/components/MobileHeader";
 import { userServiceClient } from "@/connect";
+import { usePlace } from "@/contexts/PlaceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useFilteredMemoStats } from "@/hooks/useFilteredMemoStats";
 import useMediaQuery from "@/hooks/useMediaQuery";
@@ -20,35 +21,28 @@ const MainLayout = () => {
   const md = useMediaQuery("md");
   const location = useLocation();
   const currentUser = useCurrentUser();
+  const { place } = usePlace();
   const [profileUserName, setProfileUserName] = useState<string | undefined>();
 
-  // Keep Space routes inside the shared application layout and preserve their scope.
-  const spaceUid = matchPath({ path: `${Routes.SPACES}/:spaceUid`, end: false }, location.pathname)?.params.spaceUid;
-  const spaceName = spaceUid ? `spaces/${spaceUid}` : undefined;
+  const routeSpaceUid = matchPath({ path: `${Routes.SPACES}/:spaceUid`, end: false }, location.pathname)?.params.spaceUid;
+  const spaceName = routeSpaceUid ? `spaces/${routeSpaceUid}` : place.type === "space" ? place.spaceName : undefined;
 
-  // Determine context based on current route
   const context: MemoExplorerContext = useMemo(() => {
-    if (spaceUid) return "space";
-    if (location.pathname === Routes.HOME) return "home";
-    if (location.pathname === Routes.EXPLORE) return "explore";
     if (matchPath(ARCHIVED_ROUTE, location.pathname)) return "archived";
     if (matchPath(PROFILE_ROUTE, location.pathname)) return "profile";
-    return "home"; // fallback
-  }, [location.pathname, spaceUid]);
+    if (spaceName) return "space";
+    if (place.type === "explore") return "explore";
+    return "home";
+  }, [location.pathname, place, spaceName]);
 
-  // Extract username from URL for profile context
   useEffect(() => {
     const match = matchPath(PROFILE_ROUTE, location.pathname);
     if (match && context === "profile") {
       const username = match.params.username;
       if (username) {
-        // Fetch or get user to obtain the canonical user name (e.g., "users/steven")
-        // Note: User stats will be fetched by useFilteredMemoStats
         userServiceClient
           .getUser({ name: `users/${username}` })
-          .then((user) => {
-            setProfileUserName(user.name);
-          })
+          .then((user) => setProfileUserName(user.name))
           .catch((error) => {
             console.error("Failed to fetch profile user:", error);
             setProfileUserName(undefined);
@@ -59,10 +53,6 @@ const MainLayout = () => {
     }
   }, [location.pathname, context]);
 
-  // Determine which user name to use for per-user stats.
-  // - home: current user's stats
-  // - profile: viewed user's stats
-  // - archived/explore: no user scope (each handled differently inside the hook)
   const statsUserName = useMemo(() => {
     if (context === "home") return currentUser?.name;
     if (context === "profile") return profileUserName;
@@ -74,16 +64,8 @@ const MainLayout = () => {
 
   return (
     <section className="@container w-full min-h-full flex flex-col justify-start items-center md:flex-row md:items-start">
-      {!md && (
-        <MobileHeader>
-          <MemoExplorerDrawer {...memoExplorerProps} />
-        </MobileHeader>
-      )}
-      {md && (
-        <div className={DESKTOP_EXPLORER_CLASS_NAME}>
-          <MemoExplorer className="px-3 py-6" {...memoExplorerProps} />
-        </div>
-      )}
+      {!md && <MobileHeader><MemoExplorerDrawer {...memoExplorerProps} /></MobileHeader>}
+      {md && <div className={DESKTOP_EXPLORER_CLASS_NAME}><MemoExplorer className="px-3 py-6" {...memoExplorerProps} /></div>}
       <div className={MAIN_CONTENT_CLASS_NAME}>
         <div className={cn("w-full mx-auto px-4 sm:px-6 md:pt-6 pb-8")}>
           <Outlet />

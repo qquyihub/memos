@@ -10,7 +10,7 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | `770ff3c09ac9bffca474b3675d37649589dd8e43`（PR #10 merge commit） |
+| 本仓库 main 检查时 HEAD | `aca5a4ddb0d880a7ba549b67fd0ae0258511affb`（PR #12 merge commit） |
 | 本仓库检查日期 | 2027-01-01 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
@@ -27,7 +27,7 @@
 | 2027-01-01 | 26.11.3 / Places navigation | `feat/space-place-switcher-20270101` / PR #10 | Adds a Home / Explore / Spaces place switcher, moves those destinations out of the primary navigation list, supports creating a Space from the switcher, and tests route-to-place selection | GitHub Actions CI run #35 succeeded | Merged; cross-page Space scope persistence and account/sidebar layout parity remain open |
 | 2027-01-01 | Cloudflare routing / project extension | `fix/space-rss-worker-first-routing-2027-01` / PR #7 | 在 `wrangler.toml` 增加精确 `/spaces/*/rss.xml` Worker-first 匹配，并增加防止 SPA 页面路由回归的测试 | GitHub CI：Worker tests 40/40、前端测试与构建通过；当时 Cloudflare preview 显示 Failed / Not deployed | 已合并；后续用户确认当前环境 RSS 各模式可用；更换部署环境或修改 RSS 时重新回归 |
 
-| 2027-01-01 | 26.11.3 / Space timeline and management separation | `feat/space-timeline-settings-split-20270101` / PR #11 pending | Adds a dedicated `/spaces/:spaceUid` shared timeline under MainLayout and moves Space metadata, members, invitations, and RSS controls to `/spaces/:spaceUid/settings`; constrains Space explorer context and preserves RSS controls | Awaiting GitHub Actions; no local execution | Candidate implementation only; do not mark accepted before CI and desktop/mobile permission checks |
+| 2027-01-01 | 26.11.3 / Space timeline and management separation | `feat/space-timeline-settings-split-20270101` / PR #11 merged | Adds a dedicated `/spaces/:spaceUid` shared timeline under MainLayout and moves Space metadata, members, invitations, and RSS controls to `/spaces/:spaceUid/settings`; constrains Space explorer context and preserves RSS controls | Backend, frontend tests and build passed; browser and multi-member permission checks remain open | Merged; partial implementation, not yet fully accepted |
 
 ## 记录规则
 
@@ -44,10 +44,19 @@
 不能只记录依赖版本升级；需要记录真正进入本项目的代码与行为变更。
 
 
-### 2027-01-01 — Account menu and Inbox navigation (PR #12 candidate)
+### 2027-01-01 — Account menu and Inbox navigation (PR #12 merged)
 
 - Moved Inbox from the primary navigation list into the account dropdown, matching the 26.11.3 sidebar/account information architecture.
 - Kept unread notification count visible on the Inbox menu item and retained the existing Inbox route and notification source.
 - Existing account actions (profile, archived, language, theme, settings, sign out) remain available.
-- No API, D1, migration, RSS, or deployment changes.
-- Candidate implementation pending GitHub Actions and responsive browser verification.
+- No API, D1, migration, or RSS changes.
+- GitHub Actions backend type/security checks, frontend tests and frontend build passed. Cloudflare Workers build/deployment check was still in progress at the latest observation; deployment is not claimed complete.
+
+### 2027-01-01 — Global Place context (PR #13 candidate)
+
+- Added a persisted Home / Explore / Space selection context at the application root. Direct Space routes synchronize the selected Space; Home and Explore routes reset their respective selection.
+- Calendar month and day queries now append the selected Space filter.
+- Map memo queries now append the selected Space filter while preserving optional creator filtering.
+- Attachment Library passes a Space filter to the Worker. The Worker accepts only a canonical `space == "spaces/{uid}"` filter, binds the UID as a SQL parameter, and retains the existing memo visibility and membership authorization predicate.
+- Added a Worker regression test covering Space placement, PUBLIC versus SPACE visibility, and malformed filter rejection; added frontend Place context state tests.
+- This candidate is not accepted until CI passes and browser tests verify switching, reload persistence, calendar, map and attachment behavior. No production D1 migration or manual deployment is performed.
