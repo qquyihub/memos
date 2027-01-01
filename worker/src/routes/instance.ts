@@ -219,9 +219,15 @@ function prepareAISettingForWrite(
     if (!Number.isInteger(type) || type < 1 || type > 8) throw new Error("AI provider has an unsupported type.");
     const endpoint = normalizeAIEndpoint(type, raw.endpoint);
     const previous = storedById.get(id);
-    const sameConnection = !!previous &&
-      Number(previous.type) === type &&
-      (typeof previous.endpoint === "string" ? previous.endpoint.trim().replace(/\\/+$/, "") : "") === endpoint;
+    let previousEndpoint = "";
+    if (previous) {
+      try {
+        previousEndpoint = normalizeAIEndpoint(Number(previous.type), previous.endpoint);
+      } catch {
+        previousEndpoint = typeof previous.endpoint === "string" ? previous.endpoint.trim().replace(/\\/+$/, "") : "";
+      }
+    }
+    const sameConnection = !!previous && Number(previous.type) === type && previousEndpoint === endpoint;
     let apiKey = typeof raw.apiKey === "string" ? raw.apiKey.trim() : "";
     if (!apiKey && sameConnection && typeof previous?.apiKey === "string") {
       apiKey = previous.apiKey;
