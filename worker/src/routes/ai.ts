@@ -218,7 +218,7 @@ async function listProviderModels(provider: StoredAIProvider): Promise<string[]>
       throw new Error("Provider rejected its API key or access policy.");
     }
     if (!response.ok) {
-      throw new Error(\`Provider model listing failed (HTTP \${response.status}).\`);
+      throw new Error("Provider model listing failed (HTTP " + response.status + ").");
     }
 
     let payload: Record<string, any>;
