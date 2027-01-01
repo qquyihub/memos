@@ -18,12 +18,6 @@ interface SpaceRow {
   description?: string;
 }
 
-interface SpaceRssTokenRow {
-  uid: string;
-  user_id: number;
-  created_ts: number;
-}
-
 async function hashToken(token: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -115,6 +109,9 @@ spaceRssApiRoutes.get("/:spaceUid/rss-tokens", authRequired, async (c) => {
       name: `spaces/${space.uid}/rssTokens/${row.uid}`,
       createdTs: row.created_ts,
     })),
+  }, 200, {
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
   });
 });
 
