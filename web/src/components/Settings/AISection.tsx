@@ -14,7 +14,6 @@ import { InstanceSetting_Key } from "@/types/proto/api/v1/instance_service_pb";
 import { useAIProviderModels, useAIProviderTypes } from "@/hooks/useAIQueries";
 import { useTranslate } from "@/utils/i18n";
 import SettingGroup from "./SettingGroup";
-import { SettingPanel } from "./SettingList";
 import SettingRow from "./SettingRow";
 import SettingSection from "./SettingSection";
 
@@ -248,6 +247,10 @@ const AISection = () => {
       existing.type === draft.type &&
       resolvedEndpoint(existing, providerTypes) === resolvedEndpoint(draft, providerTypes),
     );
+    if (draft.apiKeySet && !sameConnection && !draft.apiKey.trim()) {
+      setProviderError(t("setting.ai.key-reentry"));
+      return;
+    }
     if (spec.apiKeyRequired && !draft.apiKey.trim() && !(sameConnection && existing?.apiKeySet)) {
       setProviderError(t("setting.ai.api-key-required"));
       return;
@@ -259,6 +262,12 @@ const AISection = () => {
       providers: existing
         ? prev.providers.map((provider) => provider.id === normalized.id ? normalized : provider)
         : [...prev.providers, normalized],
+      transcription: prev.transcription.providerId === normalized.id && !supports(normalized, "TRANSCRIPTION", providerTypes)
+        ? { providerId: "", model: "", language: "", prompt: "" }
+        : prev.transcription,
+      textGeneration: prev.textGeneration?.providerId === normalized.id && !supports(normalized, "TEXT_GENERATION", providerTypes)
+        ? null
+        : prev.textGeneration,
     }));
     setEditingProvider(undefined);
   };
