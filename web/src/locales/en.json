@@ -505,6 +505,7 @@
       "try-transcription-description": "Upload an audio sample to test the saved transcription provider and model.",
       "transcript-empty": "The transcription will appear here.",
       "no-transcript": "No speech was detected.",
+      "record": "Record audio",
       "upload-audio": "Upload audio",
       "audio-formats": "Audio files up to 25 MB are supported.",
       "transcription-title": "Transcription",
