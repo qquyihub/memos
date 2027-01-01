@@ -4,9 +4,6 @@ import toast from "react-hot-toast";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import Empty from "@/components/Empty";
-import MemoView from "@/components/MemoView/MemoView";
-import MobileHeader from "@/components/MobileHeader";
-import PagedMemoList from "@/components/PagedMemoList";
 import SpaceIcon, { SPACE_ICON_PRESETS } from "@/components/SpaceIcon";
 import UserAvatar from "@/components/UserAvatar";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +14,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import useCurrentUser from "@/hooks/useCurrentUser";
-import useMediaQuery from "@/hooks/useMediaQuery";
 import {
   useCreateSpaceInvitation,
   useCreateSpaceRssToken,
@@ -36,11 +32,10 @@ import { useUser } from "@/hooks/useUserQueries";
 import type { SpaceIcon as SpaceIconValue, SpaceInvitation, SpaceMember, SpaceRssToken } from "@/types/space";
 import { useTranslate } from "@/utils/i18n";
 
-type TabKey = "memos" | "members" | "invitations";
+type TabKey = "members" | "invitations";
 
 const SpaceDetail = () => {
   const t = useTranslate();
-  const md = useMediaQuery("md");
   const navigate = useNavigate();
   const currentUser = useCurrentUser();
   const params = useParams<{ spaceUid: string }>();
@@ -59,7 +54,7 @@ const SpaceDetail = () => {
   const createRssToken = useCreateSpaceRssToken(spaceName);
   const deleteRssToken = useDeleteSpaceRssToken(spaceName);
 
-  const [tab, setTab] = useState<TabKey>("memos");
+  const [tab, setTab] = useState<TabKey>("members");
   const [editOpen, setEditOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -183,7 +178,7 @@ const SpaceDetail = () => {
         <Empty />
         <p className="mt-3 text-sm text-muted-foreground">{t("space.not-found")}</p>
         <Link className="mt-3 text-sm text-primary hover:underline" to="/spaces">
-          {t("space.back")}
+          {t("space.tab.memos")}
         </Link>
       </div>
     );
@@ -191,10 +186,9 @@ const SpaceDetail = () => {
 
   return (
     <section className="@container w-full max-w-3xl min-h-full flex flex-col justify-start items-center sm:pt-3 md:pt-6 pb-8">
-      {!md && <MobileHeader />}
       <div className="w-full px-4 sm:px-6">
         <div className="mb-4 flex flex-row items-center justify-between gap-3">
-          <Link className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground" to="/spaces">
+          <Link className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground" to={`/spaces/${spaceUid}`}>
             <ArrowLeftIcon className="size-4" />
             {t("space.back")}
           </Link>
@@ -296,7 +290,6 @@ const SpaceDetail = () => {
         <div className="mb-3 flex flex-row gap-1 border-b border-border pb-2">
           {(
             [
-              ["memos", t("space.tab.memos")],
               ["members", t("space.tab.members")],
               ...(isAdmin ? [["invitations", t("space.tab.invitations")] as const] : []),
             ] as Array<readonly [TabKey, string]>
@@ -315,27 +308,6 @@ const SpaceDetail = () => {
             </button>
           ))}
         </div>
-
-        {/* Shared Space timeline: include all members' readable memos, never one creator only. */}
-        {tab === "memos" && (
-          <PagedMemoList
-            renderer={(memo) => (
-              <MemoView
-                key={`${memo.name}-${memo.updateTime}`}
-                memo={memo}
-                showCreator
-                showVisibility
-                compact
-                showSpace
-              />
-            )}
-            orderBy="create_time desc"
-            filter={`space == ${JSON.stringify(spaceName)}`}
-            showCreator
-            showMemoEditor
-            defaultSpace={spaceName}
-          />
-        )}
 
         {tab === "members" && (
           <div className="flex flex-col gap-2">
