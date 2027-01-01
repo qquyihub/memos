@@ -629,10 +629,23 @@ export const instanceServiceClient = {
 };
 
 // ============================================================================
-// AI Service Client (stub)
+// AI Service Client
 // ============================================================================
 
 export const aiServiceClient = {
+  async listAIProviderTypes(_req?: any) {
+    const data = await apiRequest<any>("GET", "/api/v1/ai/providerTypes");
+    return { providerTypes: data.providerTypes || [] };
+  },
+
+  async listAIProviderModels(req: { providerId: string }) {
+    const data = await apiRequest<any>(
+      "GET",
+      `/api/v1/ai/providers/${encodeURIComponent(req.providerId)}/models`,
+    );
+    return { models: data.models || [] };
+  },
+
   async transcribeAudio(_req: any) {
     return { text: "" };
   },

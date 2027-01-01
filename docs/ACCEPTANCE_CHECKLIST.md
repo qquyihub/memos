@@ -76,6 +76,10 @@
 - [ ] AI Provider 密钥不返回前端。
 - [ ] AI Provider 类型目录仅管理员可读取，并完整返回 26.11.3 的 8 种类型、默认 endpoint、API Key 规则、API Key 获取链接、本地服务标记和能力。
 - [ ] 未知 Provider 类型不被 UI 或 API 静默当作 OpenAI。
+- [ ] Provider 模型列表 API 仅管理员可访问，按 provider ID 读取已保存配置。
+- [ ] 模型列表请求不跟随重定向、超时受限、响应体大小和模型数量受限，错误不回显 API Key。
+- [ ] OpenAI-compatible、Gemini、Anthropic-compatible 和 Ollama 模型响应按协议解析；Gemini 仅展示支持 generateContent 的模型。
+- [ ] localhost、私有 IP、无效 endpoint 和带 query / fragment 的 endpoint 被拒绝；带 API Key 的 endpoint 必须 HTTPS。
 - [ ] Provider 连接失败有安全错误提示。
 - [ ] AI 标签建议可用、限流且可关闭。
 - [ ] AI 语义搜索默认关闭并明确数据发送范围。
