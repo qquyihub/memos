@@ -433,6 +433,8 @@
       "not-configured": "未配置",
       "builtin": "内置",
       "get-api-key": "获取 API Key",
+      "show-api-key": "显示 API Key",
+      "hide-api-key": "隐藏 API Key",
       "worker-endpoint-hint": "Cloudflare Workers 无法访问 localhost 或私有局域网地址，请使用 Worker 可访问的公网 endpoint。",
       "worker-endpoint-required": "请输入 Cloudflare Workers 可访问的公网 endpoint。",
       "delete-provider-description": "如果语音转写正在使用该 Provider，删除后也会关闭转写功能。",
