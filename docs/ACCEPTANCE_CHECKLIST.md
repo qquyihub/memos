@@ -206,7 +206,12 @@
 - [ ] 从 Place Switcher 选择 Home、Explore 或 Space 后，选择状态在 Calendar、Map、Attachments 之间保持。
 - [ ] 刷新 Calendar、Map、Attachments 页面后仍恢复所选 Place。
 - [ ] Home 选中时，Calendar、Map、Attachments 仅显示当前用户创建的 Memo / 附件；Explore 保持全局可读范围；Space 选中时只显示当前 Space 内容。
-- [ ] Calendar 月视图和单日列表均按当前 Space 过滤，不混入其他 Space 或全局 Memo。
+- [ ] Calendar 月查询自动拉取所有分页，不因单页上限遗漏 Memo。
+- [ ] 日历格在窄屏展示 2 条、桌面展示 3 条，超出部分显示本地化 +N more。
+- [ ] 月份选择器支持直接跳转月份；跨月日期格可导航到对应月份和日期。
+- [ ] 单日查询使用本地时区的次日零点作为结束边界，覆盖夏令时 23 / 25 小时日期。
+- [ ] 选择日期后，桌面使用侧栏日列表，移动端使用日历下方列表。
+- [ ] Calendar 月视图和单日列表均按当前 Place 过滤，不混入其他 Space 或全局 Memo。
 - [ ] Map 仅显示当前 Space 中可见且带位置的 Memo；非 Space Place 保持原有全局行为。
 - [ ] Attachment Library 的 Space 和 creator 过滤均由 Worker 服务端执行，不能仅依赖前端过滤。
 - [ ] Home creator 附件过滤同时保留当前用户自己的未关联附件；Explore 仍可查看当前用户可访问 Memo 的附件。
