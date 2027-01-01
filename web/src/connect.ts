@@ -1289,4 +1289,20 @@ export const spaceServiceClient = {
     const data = await apiRequest<any>("GET", `/api/v1/users/${username}/spaceInvitations`);
     return { spaceInvitations: data.spaceInvitations || [], nextPageToken: data.nextPageToken || "" };
   },
+
+  async listSpaceRssTokens(req: { parent: string }) {
+    const uid = extractSpaceUid(req.parent);
+    const data = await apiRequest<any>("GET", `/api/v1/spaces/${uid}/rss-tokens`);
+    return { tokens: data.tokens || [] };
+  },
+
+  async createSpaceRssToken(req: { parent: string }) {
+    const uid = extractSpaceUid(req.parent);
+    return apiRequest<any>("POST", `/api/v1/spaces/${uid}/rss-tokens`, {});
+  },
+
+  async deleteSpaceRssToken(req: { parent: string; uid: string }) {
+    const uid = extractSpaceUid(req.parent);
+    await apiRequest<any>("DELETE", `/api/v1/spaces/${uid}/rss-tokens/${encodeURIComponent(req.uid)}`);
+  },
 };
