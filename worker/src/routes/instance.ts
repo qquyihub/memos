@@ -59,12 +59,21 @@ function sanitizeAISettingValue(name: string, value: string): string {
     const next = {
       ...parsed,
       providers: Array.isArray((parsed as { providers?: unknown[] }).providers)
-        ? (parsed as { providers: Array<{ apiKeySet?: boolean; apiKeyHint?: string; [key: string]: unknown }> }).providers.map((provider) => ({
-            ...provider,
-            apiKey: "",
-            apiKeySet: Boolean(provider.apiKeySet || provider.apiKey),
-            apiKeyHint: provider.apiKeyHint || (provider.apiKeySet || provider.apiKey ? "configured" : ""),
-          }))
+        ? (parsed as { providers: Array<{ id?: string; apiKey?: string; apiKeySet?: boolean; [key: string]: unknown }> }).providers.map((provider) => {
+            const storedKey = typeof provider.apiKey === "string" ? provider.apiKey : "";
+            const apiKeySet = Boolean(provider.apiKeySet || storedKey);
+            const apiKeyHint = storedKey.length >= 9
+              ? `${storedKey.slice(0, 4)}…${storedKey.slice(-4)}`
+              : apiKeySet
+                ? provider.id === "cloudflare-ai" ? "built-in" : "configured"
+                : "";
+            return {
+              ...provider,
+              apiKey: "",
+              apiKeySet,
+              apiKeyHint,
+            };
+          })
         : [],
     };
 
