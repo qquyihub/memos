@@ -68,6 +68,7 @@ const SpaceTimeline = () => {
           showCreator
           showMemoEditor
           defaultSpace={spaceName}
+          editorCacheKey={`space-memo-editor-${spaceUid}`}
         />
       </div>
     </section>
