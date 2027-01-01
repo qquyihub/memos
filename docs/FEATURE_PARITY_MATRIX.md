@@ -49,7 +49,7 @@
 | SSO | Identity Provider、登录回调、身份关联 | worker/src/routes/idp.ts、web/src/components/Settings/SSOSection.tsx | 已有基础 | P1 | 回调来源、redirect URI、身份冲突 |
 | Webhook | Memo 事件订阅及投递 | worker/src/webhook.ts、worker/src/db/webhook.ts | 已有基础 | P2 | 重试、签名、超时、204 响应 |
 | 主题与语言 | 明暗主题和多语言 | web/src/themes、web/src/locales | 已有基础 | P1 | 颜色 Token、语言覆盖、持久化 |
-| RSS | 个人和 Explore RSS 输出；固定地址 `/u/:username/rss.xml`、`/explore/rss.xml` | worker/src/routes/rss.ts | 项目扩展 | P0（兼容性保护） | 匿名订阅、最新 50 条公开正常非评论 Memo、创建时间倒序、XML / Atom、600 秒缓存、回归测试 |
+| RSS | 个人、Explore、Space 公开与成员专属订阅 | worker/src/routes/rss.ts、worker/src/routes/space-rss.ts、web/src/pages/SpaceDetail.tsx | 项目扩展 | P1 | 既有地址兼容；Space 公开仅 PUBLIC；成员 token 按当前成员可读权限过滤；哈希存储、单次显示、撤销、离开空间失效；成员 Feed no-store；排序、XML / Atom、回归测试 |
 | SSE | 实时刷新 | worker/src/routes/sse.ts、useLiveMemoRefresh | 已有基础 | P2 | 事件去重、重连、刷新合并 |
 
 ## B. 26.12.0-rc.2 Preview 范围
