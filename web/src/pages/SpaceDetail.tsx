@@ -317,6 +317,8 @@ const SpaceDetail = () => {
         </div>
 
         {tab === "memos" && (
+          <>
+            {/* Shared Space timeline: include all members' readable memos, never one creator only. */}
           <PagedMemoList
             renderer={(memo) => (
               <MemoView
@@ -328,14 +330,13 @@ const SpaceDetail = () => {
                 showSpace
               />
             )}
-            // A Space timeline is shared by all active members: never scope it to the current creator.
-            // Mixed-author timelines are chronological; per-user pin ordering does not apply here.
             orderBy="create_time desc"
             filter={`space == ${JSON.stringify(spaceName)}`}
             showCreator
             showMemoEditor
             defaultSpace={spaceName}
           />
+          </>
         )}
 
         {tab === "members" && (
