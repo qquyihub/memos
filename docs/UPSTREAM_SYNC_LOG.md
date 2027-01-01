@@ -21,6 +21,7 @@
 |---|---|---|---|---|---|
 | 2027-01-01 | 26.11.3 / Release tag | docs/upstream-parity-plan-2027-01 → PR #3 | 建立基线、功能矩阵和工程规范 | 文档审查 | 已合并 |
 | 2027-01-01 | 26.11.3 / `09a874553a767d0b627c430b896809cf4cf8c3e6` | `fix/p0-space-access-parity-2027-01` / PR #4 | 统一 Memo audience、Space membership、评论/反应参与、附件读写与集合过滤；增加 former-member、admin point-read、independent comment regression tests | Actions run #13：backend typecheck + 32/32 Worker tests、frontend tests、frontend build 全部通过 | 代码验证通过；Space timeline UI 待做 |
+| 2027-01-01 | 26.11.3 / project extension | `feat/space-rss-member-subscriptions-2027-01` / pending PR | 新增 Space 公开 RSS 与成员专属 token Feed；加入令牌哈希存储、成员离开撤销、Space 页面订阅管理、权限与缓存隔离测试 | Pending CI | 等待 CI 与代码审查；不执行远程 D1 migration 或生产部署 |
 
 ## 记录规则
 
