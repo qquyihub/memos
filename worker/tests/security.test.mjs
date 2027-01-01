@@ -358,3 +358,46 @@ test("a removed author may withdraw a SPACE memo but cannot edit its content in 
   assert.equal(stored.visibility, "PUBLIC");
   assert.equal(stored.space_id, null);
 });
+
+
+test("personal RSS keeps its stable URL and outputs only the latest public normal memos", async () => {
+  sqlite.exec(`
+    UPDATE memo SET created_ts=100, updated_ts=100 WHERE id=1;
+    INSERT INTO memo (id, uid, creator_id, content, visibility, created_ts, updated_ts, pinned)
+      VALUES
+      (4, 'rss-old-pinned', 2, 'Pinned but older public memo', 'PUBLIC', 200, 200, 1),
+      (5, 'rss-new-unpinned', 2, 'Newest public memo & <safe>', 'PUBLIC', 300, 300, 0);
+  `);
+
+  const response = await request("/u/alice/rss.xml");
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("Content-Type"), /application\/xml/);
+  assert.equal(response.headers.get("Cache-Control"), "public, max-age=600");
+  const xml = await response.text();
+  const titles = [...xml.matchAll(/<item>\s*<title>([\s\S]*?)<\/title>/g)].map((match) => match[1]);
+  assert.equal(titles[0], "Newest public memo &amp; &lt;safe&gt;");
+  assert.equal(titles[1], "Pinned but older public memo");
+  assert.ok(!xml.includes("protected fixture"));
+  assert.ok(!xml.includes("private fixture"));
+});
+
+test("Explore RSS keeps its stable URL, latest-first order, XML escaping and public-only scope", async () => {
+  sqlite.exec(`
+    UPDATE memo SET created_ts=100, updated_ts=100 WHERE id=1;
+    INSERT INTO memo (id, uid, creator_id, content, visibility, created_ts, updated_ts, pinned)
+      VALUES
+      (4, 'explore-old-pinned', 2, 'Old pinned public memo', 'PUBLIC', 200, 200, 1),
+      (5, 'explore-new-unpinned', 3, 'Newest explore & <safe>', 'PUBLIC', 300, 300, 0);
+  `);
+
+  const response = await request("/explore/rss.xml");
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("Content-Type"), /application\/xml/);
+  assert.equal(response.headers.get("Cache-Control"), "public, max-age=600");
+  const xml = await response.text();
+  const titles = [...xml.matchAll(/<item>\s*<title>([\s\S]*?)<\/title>/g)].map((match) => match[1]);
+  assert.match(titles[0], /Newest explore &amp; &lt;safe&gt;/);
+  assert.match(titles[1], /Old pinned public memo/);
+  assert.ok(!xml.includes("protected fixture"));
+  assert.ok(!xml.includes("private fixture"));
+});

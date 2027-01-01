@@ -249,7 +249,7 @@ Workers AI 转写可以继续作为本项目默认的可选 Provider，但不能
 - 外链抓取和 Webhook 调用必须进行 SSRF 保护。
 - 文件名、Content-Disposition、MIME 和 Range 必须安全处理。
 - 日志不得包含正文、令牌、密码或完整敏感设置。
-- RSS 只能输出公开、正常状态 Memo。
+- RSS 固定保留 `GET /u/:username/rss.xml` 与 `GET /explore/rss.xml`，匿名可访问；每个 Feed 仅输出最新 50 条 `PUBLIC` + `NORMAL` 非评论 Memo，按 `created_ts desc` 排序，不受 pinned 影响；保留 RSS 2.0、Atom self link、XML 转义、`application/xml; charset=utf-8` 和 `Cache-Control: public, max-age=600`。RSS 是兼容接口，任何 UI、路由或官方功能同步都不得改名或删除。
 - 任何缓存 key 必须包含必要的用户或可见性范围，防止私有数据跨用户复用。
 
 ## 11. 兼容性测试
