@@ -2,7 +2,22 @@
 
 将 [Memos](https://github.com/usememos/memos) 笔记应用迁移到 Cloudflare 边缘平台：使用 **Workers + D1** 替代上游的 Go + SQLite + 本地存储架构，前端使用 React + Vite，附件可存放在 R2、S3 兼容存储或 WebDAV。
 
-当前功能基线对齐上游 **26.11.0**，并保留本项目自身的 Cloudflare 实现方式（REST API、D1、Workers AI）。
+当前代码仍基于历史 **26.11.0** 功能实现；截至 2027-01-01，官方最新稳定基准为 **26.11.3**。本项目尚未完成该版本的全量功能与页面验收，实际进度请以 [功能对齐矩阵](docs/FEATURE_PARITY_MATRIX.md) 为准。官方 26.12.0 候选版功能单独跟踪，不计入稳定版完成状态。
+
+
+## 开发与官方对齐文档
+
+本项目以官方 Memos 的功能和页面体验为对齐目标，同时保留 Cloudflare Workers + D1 的运行架构。开始开发前请阅读：
+
+- [AGENTS.md](AGENTS.md)：开发者与 AI 编码代理的项目规则。
+- [官方功能与页面对齐计划](docs/UPSTREAM_PARITY_PLAN.md)：版本基准、阶段路线和完成定义。
+- [功能差距矩阵](docs/FEATURE_PARITY_MATRIX.md)：逐项功能状态与验收重点。
+- [架构与 API 适配约定](docs/ARCHITECTURE_COMPATIBILITY.md)：官方 API 语义与 Cloudflare REST / D1 的映射。
+- [上游同步流程](docs/UPSTREAM_SYNC_GUIDE.md)：如何安全跟进官方稳定版。
+- [验收清单](docs/ACCEPTANCE_CHECKLIST.md)：功能、视觉、安全、迁移和部署验收。
+- [上游同步记录](docs/UPSTREAM_SYNC_LOG.md)：记录每次官方版本同步。
+
+> 注意：package.json / APP_VERSION 的版本字符串仅用于代码或界面版本标识，不代表该版本的所有功能已经完成对齐。只有功能矩阵和验收清单均有证据时，才能声明对应版本已完成对齐。
 
 ## 功能
 
