@@ -458,6 +458,8 @@
       "not-configured": "Not configured",
       "builtin": "Built-in",
       "get-api-key": "Get API key",
+      "show-api-key": "Show API key",
+      "hide-api-key": "Hide API key",
       "worker-endpoint-hint": "Cloudflare Workers cannot reach localhost or private LAN addresses. Use a publicly reachable endpoint.",
       "worker-endpoint-required": "Enter a public endpoint reachable from Cloudflare Workers.",
       "delete-provider-description": "Removing this provider also disables transcription if it uses this provider.",
