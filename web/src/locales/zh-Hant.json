@@ -51,6 +51,16 @@
     "banner-description": "這裡的改動是暫時的，可能會被重置。",
     "banner-title": "Memos 演示站"
   },
+  "calendar": {
+    "calendar": "行事曆",
+    "previous-month": "上個月",
+    "next-month": "下個月",
+    "today": "今天",
+    "all-memos": "全部備忘錄",
+    "more-memos": "還有 {{count}} 則",
+    "select-month": "選擇月份",
+    "load-more-error": "無法載入本月剩餘內容。"
+  },
   "common": {
     "about": "關於",
     "add": "新增",
