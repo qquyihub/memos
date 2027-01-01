@@ -24,8 +24,8 @@
 - AI：保留 Workers AI 转写能力；新增 AI 提供商时采用服务端适配，不向浏览器暴露密钥。
 - 前端：React + Vite；当前项目有自己的 REST 客户端和兼容层。
 - 部署：保留 Wrangler、GitHub Actions 和现有 cf:setup / cf:init / cf:deploy 流程。
-- 项目特色：保留个人 RSS、Explore RSS、SSE，以及本项目已有的 Cloudflare 配置能力。
-- RSS 兼容契约：固定保留 `GET /u/:username/rss.xml` 与 `GET /explore/rss.xml`，不改地址、不增加登录要求；输出最新 50 条公开且正常状态的非评论 Memo，按创建时间倒序；保留 RSS 2.0 / Atom self link、XML 转义和 600 秒公开缓存。任何前端/导航重构都不得破坏第三方订阅链接。
+- 项目特色：保留个人 RSS、Explore RSS、Space 公开与成员专属 RSS、SSE，以及本项目已有的 Cloudflare 配置能力。
+- RSS 兼容契约：固定保留 `GET /u/:username/rss.xml` 与 `GET /explore/rss.xml`，不改地址、不增加登录要求；另提供 `GET /spaces/:spaceUid/rss.xml`。Space RSS 无 token 时仅输出该 Space 最新 50 条 `PUBLIC` + `NORMAL` 非评论 Memo；带成员 token 时按 token 所属成员当前可读范围输出 `PUBLIC` / `PROTECTED` / `SPACE`，以及该成员自己创建的 `PRIVATE` Memo。成员 token 只存 SHA-256 摘要、创建时仅返回一次、每人每 Space 最多 10 个；成员离开/被移出时必须撤销其所有 token。成员 Feed 使用 `private, no-store`，绝不能进入共享缓存；公开 Feed 使用 600 秒公开缓存。
 
 禁止未经明确设计和迁移方案就：
 
@@ -91,7 +91,7 @@
 - D1 查询必须使用参数绑定；动态排序字段、过滤字段必须使用白名单。
 - 新增过滤功能必须经过安全编译，不允许把用户提供的 SQL 片段拼接进查询。
 - API 的 HTTP 状态、错误码、错误体和字段命名应在适配层统一。
-- 公开 RSS 必须过滤私有、受保护、空间内容和归档内容；输出 XML 必须进行转义。个人和 Explore RSS 都必须显式按 `created_ts desc` 排序，不能让置顶状态改变发布时间顺序；修改 RSS 路由时必须保留端点和回归测试。
+- 个人与 Explore 公开 RSS 必须过滤 `PROTECTED` / `PRIVATE` / `SPACE` / 归档内容；Space 公开 RSS 也只能输出 `PUBLIC` Memo。Space 成员 Feed 必须以 token 所属成员身份筛选，且每次请求都验证账号仍正常、成员关系仍为 ACTIVE。成员离开或被移出时删除其所有 Space RSS token；禁止让旧 token 在重新加入后复活。Token 只存 SHA-256 摘要，不得写日志或响应缓存；成员 Feed 必须 `private, no-store`。所有 RSS XML 必须转义并按 `created_ts desc` 排序，不能让置顶状态改变顺序；修改 RSS 路由时必须保留所有端点和回归测试。
 - URL 抓取、链接预览、Webhook、AI Provider 请求必须考虑 SSRF、重定向、超时、响应体大小和私网地址。
 - 附件必须校验归属、可见性、MIME、尺寸、文件名、Range 请求和删除权限。
 - 不要假设 D1 等同于任意 SQLite / PostgreSQL：提交前验证 D1 SQL 语法、索引和运行约束。

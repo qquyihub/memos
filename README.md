@@ -32,8 +32,23 @@
 - 文件上传：可配置单文件大小限制、图片预处理、可切换存储后端
 - 音频录制与 Workers AI 转写（`@cf/openai/whisper`）
 - SSO 身份提供商、个人访问令牌（PAT）、Webhook
-- RSS（用户主页 / Explore）、SSE 实时刷新
+- RSS（用户主页 / Explore / Space 公开与成员专属订阅）、SSE 实时刷新
 - 30+ 语言、亮色 / 暗色主题
+
+## RSS 订阅
+
+本项目保留个人与 Explore RSS，并为 Space 增加公开和成员专属两种订阅：
+
+| 订阅类型 | 地址 / 操作 | 内容范围 |
+|---|---|---|
+| 个人 RSS | `/u/{username}/rss.xml` | 该用户公开、正常状态的最新 Memo |
+| Explore RSS | `/explore/rss.xml` | 全站公开、正常状态的最新 Memo |
+| Space 公开 RSS | `/spaces/{spaceUid}/rss.xml` | 指定 Space 中公开、正常状态的最新 Memo |
+| Space 成员 RSS | 在 Space 页面「RSS 订阅」中创建 | 按该成员当前可读权限筛选；不包含其他成员的 PRIVATE Memo |
+
+成员专属订阅由每位 Space 成员分别创建和撤销。原始订阅链接只在创建时显示一次，应当像密码一样保管；成员离开或被移出 Space 后，其全部成员订阅链接都会失效。每位成员在每个 Space 中最多创建 10 个订阅链接。
+
+公开 Feed 最多输出最新 50 条内容并缓存 600 秒；成员 Feed 不使用共享缓存，避免不同成员的内容相互泄露。
 
 ## 技术栈
 

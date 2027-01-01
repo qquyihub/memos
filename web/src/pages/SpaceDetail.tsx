@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, PencilIcon, Trash2Icon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { ArrowLeftIcon, CopyIcon, PencilIcon, RssIcon, Trash2Icon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -20,17 +20,20 @@ import useCurrentUser from "@/hooks/useCurrentUser";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import {
   useCreateSpaceInvitation,
+  useCreateSpaceRssToken,
   useDeleteSpace,
   useDeleteSpaceInvitation,
   useDeleteSpaceMember,
+  useDeleteSpaceRssToken,
   useSpace,
   useSpaceInvitations,
   useSpaceMembers,
+  useSpaceRssTokens,
   useUpdateSpace,
   useUpdateSpaceMember,
 } from "@/hooks/useSpaceQueries";
 import { useUser } from "@/hooks/useUserQueries";
-import type { SpaceIcon as SpaceIconValue, SpaceInvitation, SpaceMember } from "@/types/space";
+import type { SpaceIcon as SpaceIconValue, SpaceInvitation, SpaceMember, SpaceRssToken } from "@/types/space";
 import { useTranslate } from "@/utils/i18n";
 
 type TabKey = "memos" | "members" | "invitations";
@@ -46,12 +49,15 @@ const SpaceDetail = () => {
   const { data: space, isLoading } = useSpace(currentUser?.name, spaceName);
   const { data: members = [] } = useSpaceMembers(spaceName, { enabled: Boolean(space) });
   const { data: invitations = [] } = useSpaceInvitations(spaceName, { enabled: Boolean(space?.currentUserRole === 1) });
+  const { data: rssTokens = [], isLoading: rssTokensLoading } = useSpaceRssTokens(spaceName, { enabled: Boolean(space) });
   const updateSpace = useUpdateSpace(spaceName);
   const deleteSpace = useDeleteSpace(spaceName);
   const updateMember = useUpdateSpaceMember(spaceName);
   const deleteMember = useDeleteSpaceMember(spaceName);
   const revokeInvitation = useDeleteSpaceInvitation(spaceName, currentUser?.name);
   const createInvitation = useCreateSpaceInvitation(spaceName);
+  const createRssToken = useCreateSpaceRssToken(spaceName);
+  const deleteRssToken = useDeleteSpaceRssToken(spaceName);
 
   const [tab, setTab] = useState<TabKey>("memos");
   const [editOpen, setEditOpen] = useState(false);
@@ -63,6 +69,8 @@ const SpaceDetail = () => {
   const [invitee, setInvitee] = useState("");
   const [inviteRole, setInviteRole] = useState("2");
   const [removeTarget, setRemoveTarget] = useState<SpaceMember | undefined>();
+  const [revokeRssTarget, setRevokeRssTarget] = useState<SpaceRssToken | undefined>();
+  const [newMemberFeedUrl, setNewMemberFeedUrl] = useState("");
 
   const isAdmin = space?.currentUserRole === 1;
 
@@ -131,6 +139,41 @@ const SpaceDetail = () => {
     }
   };
 
+  const copyFeedUrl = async (url: string, successMessage: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(successMessage);
+    } catch {
+      toast.error(t("space.rss-copy-failed"));
+    }
+  };
+
+  const handleCreateMemberFeed = async () => {
+    if (createRssToken.isPending) return;
+    try {
+      const result = await createRssToken.mutateAsync();
+      setNewMemberFeedUrl(result.feedUrl);
+      toast.success(t("space.rss-token-created"));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("space.rss-token-create-failed"));
+    }
+  };
+
+  const handleRevokeMemberFeed = async () => {
+    if (!revokeRssTarget) return;
+    try {
+      await deleteRssToken.mutateAsync(revokeRssTarget.uid);
+      setRevokeRssTarget(undefined);
+      toast.success(t("space.rss-token-revoked"));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("space.rss-token-revoke-failed"));
+    }
+  };
+
+  const publicRssUrl = typeof window === "undefined"
+    ? `/spaces/${encodeURIComponent(spaceUid)}/rss.xml`
+    : `${window.location.origin}/spaces/${encodeURIComponent(spaceUid)}/rss.xml`;
+
   if (isLoading) {
     return <div className="p-6 text-sm text-muted-foreground">{t("common.loading")}</div>;
   }
@@ -180,6 +223,75 @@ const SpaceDetail = () => {
             <p className="mt-1 text-xs text-muted-foreground">{t("space.member-count", { count: space.memberCount ?? members.length })}</p>
           </div>
         </div>
+
+        <section className="mb-5 rounded-xl border border-border bg-card p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <RssIcon className="size-4 text-muted-foreground" />
+            <h2 className="text-sm font-semibold">{t("space.rss-title")}</h2>
+          </div>
+          <p className="mb-4 text-sm text-muted-foreground">{t("space.rss-description")}</p>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium">{t("space.rss-public")}</div>
+                <code className="mt-1 block break-all text-xs text-muted-foreground">{publicRssUrl}</code>
+              </div>
+              <Button size="sm" variant="outline" onClick={() => void copyFeedUrl(publicRssUrl, t("space.rss-public-copied"))}>
+                <CopyIcon />
+                {t("space.rss-copy-public")}
+              </Button>
+            </div>
+
+            <div className="border-t border-border pt-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium">{t("space.rss-member")}</div>
+                  <p className="mt-1 text-xs text-muted-foreground">{t("space.rss-create-member-description")}</p>
+                </div>
+                <Button size="sm" onClick={() => void handleCreateMemberFeed()} disabled={createRssToken.isPending || rssTokens.length >= 10}>
+                  <RssIcon />
+                  {createRssToken.isPending ? t("common.loading") : t("space.rss-create-member")}
+                </Button>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">{t("space.rss-link-warning")}</p>
+
+              {newMemberFeedUrl && (
+                <div className="mt-3 rounded-lg border border-primary/30 bg-primary/5 p-3" role="status">
+                  <div className="mb-2 text-sm font-medium">{t("space.rss-new-link")}</div>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Input readOnly value={newMemberFeedUrl} className="min-w-0 font-mono text-xs" />
+                    <Button size="sm" variant="outline" onClick={() => void copyFeedUrl(newMemberFeedUrl, t("space.rss-copied"))}>
+                      <CopyIcon />
+                      {t("space.rss-copy")}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-3 flex flex-col gap-2">
+                {rssTokensLoading ? (
+                  <p className="text-xs text-muted-foreground">{t("common.loading")}</p>
+                ) : rssTokens.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">{t("space.rss-no-tokens")}</p>
+                ) : (
+                  rssTokens.map((rssToken) => (
+                    <div key={rssToken.uid} className="flex items-center gap-3 rounded-lg border border-border px-3 py-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-mono text-xs">{rssToken.uid}</div>
+                        <div className="mt-0.5 text-xs text-muted-foreground">
+                          {t("space.rss-created-at", { date: new Date(rssToken.createdTs * 1000).toLocaleString() })}
+                        </div>
+                      </div>
+                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setRevokeRssTarget(rssToken)}>
+                        {t("space.rss-token-revoke")}
+                      </Button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
 
         <div className="mb-3 flex flex-row gap-1 border-b border-border pb-2">
           {(
@@ -366,6 +478,18 @@ const SpaceDetail = () => {
         cancelLabel={t("common.cancel")}
         confirmVariant="destructive"
         onConfirm={handleRemoveMember}
+      />
+
+
+      <ConfirmDialog
+        open={Boolean(revokeRssTarget)}
+        onOpenChange={(open) => !open && setRevokeRssTarget(undefined)}
+        title={t("space.rss-token-revoke-title")}
+        description={t("space.rss-token-revoke-description")}
+        confirmLabel={t("space.rss-token-revoke")}
+        cancelLabel={t("common.cancel")}
+        confirmVariant="destructive"
+        onConfirm={handleRevokeMemberFeed}
       />
 
       <ConfirmDialog

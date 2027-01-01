@@ -176,6 +176,9 @@ export async function updateSpaceMemberRole(
 }
 
 export async function deleteSpaceMember(db: D1Database, spaceId: number, userId: number): Promise<void> {
+  // Revoke all member RSS links on leave/removal so a later re-invitation
+  // cannot silently reactivate previously issued bearer URLs.
+  await db.prepare("DELETE FROM space_rss_token WHERE space_id = ? AND user_id = ?").bind(spaceId, userId).run();
   await db.prepare("DELETE FROM space_member WHERE space_id = ? AND user_id = ?").bind(spaceId, userId).run();
 }
 
