@@ -33,6 +33,8 @@ interface Props {
   defaultSpace?: string;
   /** Unique draft cache key for an editor scoped to a specific timeline. */
   editorCacheKey?: string;
+  /** Unique draft cache key for an editor scoped to a specific timeline. */
+  editorCacheKey?: string;
   /** Overrides the date derived from the active filters for the inline editor. */
   defaultCreateTime?: Date;
 }
