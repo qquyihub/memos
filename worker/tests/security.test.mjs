@@ -133,7 +133,6 @@ test("AI provider API keys are write-only for admins and ordinary users", async 
     assert.equal(directProvider.apiKeySet, true);
     assert.equal(directProvider.apiKeyHint, "sk-s…-key");
     assert.equal(JSON.stringify(directBody).includes("sk-secret-provider-key"), false);
-    assert.equal(JSON.stringify(directBody).includes("sk-secret-provider-key"), false);
 
   }
 
