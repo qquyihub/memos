@@ -91,6 +91,8 @@
 - [ ] D1 索引与查询计划已检查。
 - [ ] `GET /u/:username/rss.xml` 个人订阅地址保持兼容，匿名可访问。
 - [ ] `GET /explore/rss.xml` Explore 订阅地址保持兼容，匿名可访问。
+- [ ] Space RSS 合并后已在目标环境应用 `0005_space_rss_tokens.sql`，并验证 `/spaces/{spaceUid}/rss.xml` 由 Worker 返回 XML，而不是 SPA `index.html`。
+- [ ] Space 成员 RSS 使用成员专属 token 验证内容范围和 `Cache-Control: private, no-store`；公开 Feed 验证 `public, max-age=600`。
 - [ ] Space 公开 RSS `GET /spaces/:spaceUid/rss.xml` 只包含目标 Space 的最新 50 条 `PUBLIC` / `NORMAL` 非评论 Memo。
 - [ ] Space 成员 RSS 按 token 所属成员的当前可读权限返回 `PUBLIC` / `PROTECTED` / `SPACE` 及本人 `PRIVATE` Memo，不包含其他成员的 PRIVATE Memo。
 - [ ] 成员 token 仅存 SHA-256 摘要，创建时明文只返回一次，且每成员每 Space 最多 10 个。

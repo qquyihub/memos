@@ -1,6 +1,6 @@
 # 官方功能对齐矩阵
 
-- 盘点日期：2027-01-01
+- 盘点日期：2027-01-01（已核查 PR #4–#7 合并后的 main）
 - 稳定目标：usememos/memos 26.11.3
 - Preview 参考：26.12.0-rc.2
 - 本文件记录当前分支检查结果；“已有基础”不等于已通过官方行为验收。
@@ -49,7 +49,7 @@
 | SSO | Identity Provider、登录回调、身份关联 | worker/src/routes/idp.ts、web/src/components/Settings/SSOSection.tsx | 已有基础 | P1 | 回调来源、redirect URI、身份冲突 |
 | Webhook | Memo 事件订阅及投递 | worker/src/webhook.ts、worker/src/db/webhook.ts | 已有基础 | P2 | 重试、签名、超时、204 响应 |
 | 主题与语言 | 明暗主题和多语言 | web/src/themes、web/src/locales | 已有基础 | P1 | 颜色 Token、语言覆盖、持久化 |
-| RSS | 个人、Explore、Space 公开与成员专属订阅 | worker/src/routes/rss.ts、worker/src/routes/space-rss.ts、web/src/pages/SpaceDetail.tsx | 项目扩展 | P1 | 既有地址兼容；Space 公开仅 PUBLIC；成员 token 按当前成员可读权限过滤；哈希存储、单次显示、撤销、离开空间失效；成员 Feed no-store；排序、XML / Atom、回归测试 |
+| RSS | 个人、Explore、Space 公开与成员专属订阅 | worker/src/routes/rss.ts、worker/src/routes/space-rss.ts、web/src/pages/SpaceDetail.tsx、wrangler.toml | 项目扩展（代码已合并） | P1 | PR #5–#7 已合并；仍需生产部署与 D1 0005 migration 后完成真实 URL、XML、权限、缓存 smoke test |
 | SSE | 实时刷新 | worker/src/routes/sse.ts、useLiveMemoRefresh | 已有基础 | P2 | 事件去重、重连、刷新合并 |
 
 ## B. 26.12.0-rc.2 Preview 范围
@@ -79,7 +79,7 @@
 | WebDAV | 已有 | 继续支持 |
 | Workers AI 转写 | 已有 | 继续支持 |
 | KV | 可选 | 保持可选，不强制创建 |
-| RSS / Explore RSS | 已有 | 保留，并修复排序及测试 |
+| RSS / Explore / Space RSS | 代码已合并 | 保留；生产部署、D1 migration 与 smoke test 待完成 |
 | 自动资源创建与部署 | 已有 | 保留 cf:doctor / cf:setup / cf:init / cf:deploy |
 | 中文界面 | 已有 | 必须回归，不能只同步英文文案 |
 
@@ -104,6 +104,11 @@
 - 不得因文件存在、路由存在或构建成功就宣称功能对齐。
 
 
-### 2027-01-01 implementation increment — P0 Space authorization
+### 2027-01-01 implementation increments — P0 authorization and RSS
 
-The first code increment is prepared on `fix/p0-space-access-parity-2027-01`. It implements the 26.11.3 distinction between memo audience and Space placement: `SPACE` requires active membership even for the author; assigned `PUBLIC`/`PROTECTED` memos remain readable to non-members but do not grant participation; comments carry their own audience and placement; attachment metadata, downloads and collection results follow the same policy. It also adds the narrow post-removal move/withdraw exception. CI has passed (backend TypeScript check, 32/32 Worker tests, frontend tests and production build). This is not full Space parity: the row remains **in progress** until review/merge and the Space shared-timeline UI acceptance checklist are complete.
+- **PR #4 — merged:** aligned Memo Audience with Space placement and participation permissions. `SPACE` requires active membership, including for the author; assigned `PUBLIC` / `PROTECTED` memos remain directly readable where allowed without granting Space participation; comments retain their own Audience and placement; attachment metadata, downloads and collection results use the same authorization policy. Worker tests: 32/32, plus backend type check, frontend tests and production build. This closes the first authorization implementation increment, but does not by itself complete all Space UI parity.
+- **PR #5 — merged:** preserved the legacy anonymous personal and Explore RSS URLs, fixed personal-feed ordering so pinned memos cannot outrank newer entries, and added RSS scope/XML/cache regression coverage.
+- **PR #6 — merged:** added Space public RSS and member-specific token feeds, including hashed tokens, one-time token display, per-member limits, revocation on membership removal, and cache isolation. Actions run #23 passed backend type check, Worker tests 39/39, frontend tests and production build. D1 migration `0005_space_rss_tokens.sql` is still required in deployed environments.
+- **PR #7 — merged:** added the exact `/spaces/*/rss.xml` Worker-first static routing rule and a regression test, without routing all Space pages away from the SPA. The Cloudflare preview deployment reported **Failed / Not deployed**; merge status is not evidence of production deployment.
+
+**Remaining verification:** apply migration 0005 through the approved deployment flow, deploy the Worker, and verify all four feed modes with real HTTP requests. Until that is done, RSS is implemented and merged but not production-verified. Space shared-timeline visual/interaction parity also remains open.
