@@ -268,7 +268,7 @@ aiRoutes.get("/ai/providers/:providerId/models", authRequired, async (c) => {
   if (!provider) {
     return c.json({ error: "AI provider not found." }, 404);
   }
-  if (provider.id === "cloudflare-ai") {
+  if (provider.id === "cloudflare-ai" && Number(provider.type) === 1 && !provider.endpoint && provider.title === "Cloudflare Workers AI") {
     return c.json({ models: [] });
   }
   const providerType = Number(provider.type);
