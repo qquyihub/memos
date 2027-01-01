@@ -903,6 +903,7 @@
     "rss-description": "The public feed includes public memos only. Member feeds apply the current member's read permissions.",
     "rss-public": "Public RSS",
     "rss-copy-public": "Copy public feed URL",
+    "rss-copy-failed": "Copy failed. Check your browser clipboard permissions.",
     "rss-member": "Member-only RSS",
     "rss-create-member": "Create member feed",
     "rss-create-member-description": "Create a separate feed link for this member. Each member can have up to 10 active links and revoke them at any time.",
