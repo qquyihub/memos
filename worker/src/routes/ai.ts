@@ -78,7 +78,7 @@ function isPrivateIPv4(hostname: string): boolean {
     (a === 198 && (b === 18 || b === 19));
 }
 
-function resolveAIProviderEndpoint(provider: StoredAIProvider): URL {
+export function resolveAIProviderEndpoint(provider: StoredAIProvider): URL {
   const defaults: Record<number, string> = {
     1: "https://api.openai.com/v1",
     2: "https://generativelanguage.googleapis.com/v1beta",
@@ -297,49 +297,159 @@ aiRoutes.get("/ai/providers/:providerId/models", authRequired, async (c) => {
 
 aiRoutes.post("/ai\\:transcribe", authRequired, async (c) => {
   const contentType = c.req.header("content-type") || "";
-
-  if (!c.env.AI) {
-    return c.json({ error: "AI binding not configured" }, 501);
-  }
-
   let audioData: ArrayBuffer;
+  let filename = "audio";
+  let audioContentType = "application/octet-stream";
   let requestedLanguage = "";
+
   if (contentType.includes("multipart/form-data")) {
     const formData = await c.req.formData();
     const file = formData.get("file") as File | null;
     if (!file) return c.json({ error: "No audio file provided" }, 400);
     audioData = await file.arrayBuffer();
+    filename = file.name || filename;
+    audioContentType = file.type || audioContentType;
     requestedLanguage = String(formData.get("language") || "");
   } else {
-    const body = await c.req.json<{ audio?: { content?: string; uri?: string; filename?: string; contentType?: string }; language?: string }>();
+    const body = await c.req.json<{
+      audio?: { content?: string; uri?: string; filename?: string; contentType?: string };
+      language?: string;
+    }>();
     const audio = body.audio;
-    if (!audio?.content) {
-      return c.json({ error: "No audio content provided" }, 400);
-    }
+    if (!audio?.content) return c.json({ error: "No audio content provided" }, 400);
     audioData = decodeBase64Content(audio.content);
+    filename = audio.filename || filename;
+    audioContentType = audio.contentType || audioContentType;
     requestedLanguage = String(body.language || "");
   }
 
-  // Get AI settings for model/language config
-  let model = "@cf/openai/whisper";
-  let language = requestedLanguage;
+  if (audioData.byteLength === 0) return c.json({ error: "Audio content is empty" }, 400);
+  if (audioData.byteLength > 25 * 1024 * 1024) return c.json({ error: "Audio file is too large" }, 413);
+
   const aiSettingRow = await settingDB.getInstanceSetting(c.env.DB, "AI");
-  if (aiSettingRow) {
-    try {
-      const parsed = JSON.parse(aiSettingRow.value);
-      if (parsed.transcription?.model) model = parsed.transcription.model;
-      if (!language && parsed.transcription?.language) language = parsed.transcription.language;
-    } catch {}
+  let aiSetting: Record<string, any> = {};
+  try {
+    aiSetting = aiSettingRow ? JSON.parse(aiSettingRow.value) : {};
+  } catch {
+    return c.json({ error: "AI settings are invalid" }, 500);
   }
 
-  const payload: Record<string, unknown> = {
-    audio: [...new Uint8Array(audioData)],
-  };
-  if (language) {
-    payload.language = language;
+  const transcription = aiSetting.transcription;
+  const providerId = typeof transcription?.providerId === "string" ? transcription.providerId : "cloudflare-ai";
+  const model = typeof transcription?.model === "string" && transcription.model ? transcription.model : "@cf/openai/whisper";
+  const language = requestedLanguage || transcription?.language || "";
+  const prompt = typeof transcription?.prompt === "string" ? transcription.prompt : "";
+
+  if (providerId === "cloudflare-ai") {
+    if (!c.env.AI) return c.json({ error: "Cloudflare Workers AI binding is not configured" }, 501);
+    const payload: Record<string, unknown> = { audio: [...new Uint8Array(audioData)] };
+    if (language) payload.language = language;
+    const result = await c.env.AI.run(model as any, payload as any);
+    return c.json({ text: (result as any).text || "" });
   }
 
-  const result = await c.env.AI.run(model as any, payload as any);
+  const provider = Array.isArray(aiSetting.providers)
+    ? aiSetting.providers.find((item: StoredAIProvider) => item?.id === providerId)
+    : undefined;
+  if (!provider) return c.json({ error: "Configured transcription provider was not found" }, 400);
 
-  return c.json({ text: (result as any).text || "" });
+  const providerType = Number(provider.type);
+  if (![1, 2, 5, 7].includes(providerType)) {
+    return c.json({ error: "Configured provider does not support audio transcription" }, 400);
+  }
+  const apiKey = typeof provider.apiKey === "string" ? provider.apiKey : "";
+  if ([1, 2, 5].includes(providerType) && !apiKey) {
+    return c.json({ error: "Configured transcription provider has no API key" }, 400);
+  }
+
+  let endpoint: URL;
+  try {
+    endpoint = resolveAIProviderEndpoint(provider);
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : "Invalid provider endpoint" }, 400);
+  }
+
+  const headers = new Headers({ Accept: "application/json" });
+  let requestURL: URL;
+  let requestBody: BodyInit;
+
+  if (providerType === 2) {
+    requestURL = new URL(endpoint.toString());
+    const basePath = requestURL.pathname.replace(/\/+$/, "");
+    requestURL.pathname = basePath + "/models/" + encodeURIComponent(model) + ":generateContent";
+    headers.set("Content-Type", "application/json");
+    headers.set("x-goog-api-key", apiKey);
+    const bytes = new Uint8Array(audioData);
+    let binary = "";
+    const chunkSize = 0x8000;
+    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+    }
+    const parts: Array<Record<string, unknown>> = [
+      { text: "Transcribe the supplied audio accurately. Return only the transcription." },
+      { inline_data: { mime_type: audioContentType, data: btoa(binary) } },
+    ];
+    if (prompt) parts.unshift({ text: "Use these spelling and vocabulary hints: " + prompt });
+    if (language) parts.unshift({ text: "Transcribe in this language: " + language });
+    requestBody = JSON.stringify({
+      contents: [{ role: "user", parts }],
+      generationConfig: { temperature: 0 },
+    });
+  } else {
+    requestURL = new URL(endpoint.toString());
+    const basePath = requestURL.pathname.replace(/\/+$/, "");
+    requestURL.pathname = basePath + "/audio/transcriptions";
+    const form = new FormData();
+    form.set("file", new File([audioData], filename, { type: audioContentType }));
+    form.set("model", model);
+    if (language) form.set("language", language);
+    if (prompt) form.set("prompt", prompt);
+    requestBody = form;
+    if (apiKey) headers.set("Authorization", "Bearer " + apiKey);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(requestURL, {
+      method: "POST",
+      headers,
+      body: requestBody,
+      redirect: "manual",
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch (error) {
+    return c.json({ error: "Could not reach the configured transcription provider" }, 502);
+  }
+
+  if (response.status >= 300 && response.status < 400) {
+    return c.json({ error: "Transcription provider redirected the request; redirects are not followed" }, 502);
+  }
+  if (response.status === 401 || response.status === 403) {
+    return c.json({ error: "Transcription provider rejected its API key or access policy" }, 400);
+  }
+  if (!response.ok) {
+    return c.json({ error: "Transcription provider failed (HTTP " + response.status + ")" }, 502);
+  }
+
+  const responseText = await response.text();
+  if (new TextEncoder().encode(responseText).byteLength > 1_048_576) {
+    return c.json({ error: "Transcription provider response is too large" }, 502);
+  }
+  let payload: Record<string, any>;
+  try {
+    payload = JSON.parse(responseText);
+  } catch {
+    return c.json({ error: "Transcription provider returned an invalid response" }, 502);
+  }
+
+  let text = "";
+  if (providerType === 2) {
+    const parts = payload.candidates?.[0]?.content?.parts;
+    text = Array.isArray(parts)
+      ? parts.map((part: any) => typeof part?.text === "string" ? part.text : "").filter(Boolean).join("\n")
+      : "";
+  } else {
+    text = typeof payload.text === "string" ? payload.text : "";
+  }
+  return c.json({ text });
 });
