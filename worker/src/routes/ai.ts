@@ -56,7 +56,7 @@ const AI_MODEL_LIST_MAX_BYTES = 1_048_576;
 const AI_MODEL_LIST_MAX_ITEMS = 2_000;
 const AI_MODEL_LIST_MAX_PAGES = 20;
 
-type StoredAIProvider = {
+export type StoredAIProvider = {
   id?: string;
   title?: string;
   type?: number;
@@ -172,7 +172,7 @@ function extractProviderModels(provider: StoredAIProvider, payload: Record<strin
     : [];
 }
 
-async function listProviderModels(provider: StoredAIProvider): Promise<string[]> {
+export async function listProviderModels(provider: StoredAIProvider): Promise<string[]> {
   const endpoint = resolveAIProviderEndpoint(provider);
   const modelsURL = providerModelsURL(provider, endpoint);
   const headers = new Headers({ Accept: "application/json" });
@@ -267,6 +267,9 @@ aiRoutes.get("/ai/providers/:providerId/models", authRequired, async (c) => {
   const provider = providers.find((item) => item && item.id === providerId);
   if (!provider) {
     return c.json({ error: "AI provider not found." }, 404);
+  }
+  if (provider.id === "cloudflare-ai" && Number(provider.type) === 1 && !provider.endpoint && provider.title === "Cloudflare Workers AI") {
+    return c.json({ models: [] });
   }
   const providerType = Number(provider.type);
   if (!Number.isInteger(providerType) || providerType < 1 || providerType > 8) {

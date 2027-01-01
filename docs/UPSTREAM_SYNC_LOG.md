@@ -10,7 +10,7 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | `999077c1399f3411f60839327d8b45510a8bfa44`（PR #17 merge 后） |
+| 本仓库 main 检查时 HEAD | `6f4a17f0d36dcde2c1a7af38fb878f892e118a6f`（PR #19 merge 后） |
 | 本仓库检查日期 | 2027-01-01 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
@@ -53,22 +53,32 @@
 - Added Worker regressions for admin/user direct GET, PATCH response redaction, spoofed unmasked apiKeyHint prevention, and server-side secret persistence.
 - PR #17 merged after backend tests, frontend tests and production build succeeded; no schema migration or change to the existing Workers AI transcription route.
 
-### 2027-01-01 — AI Provider type catalog API (PR #18 candidate)
+### 2027-01-01 — AI Provider type catalog API (PR #18 merged)
 
 - Added the administrator-only `GET /api/v1/ai/providerTypes` endpoint.
 - Returns the eight 26.11.3 provider types in upstream picker order, including default endpoint, API-key requirement and URL, local-service marker, and supported capabilities with suggested models.
 - Type numeric values follow the stable `InstanceSetting.AIProviderType` enum: OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter, Ollama, OpenAI-compatible, and Anthropic-compatible.
 - Added route tests for unauthenticated denial, ordinary-user denial, catalog size/order, and capability metadata.
-- This is catalog discovery only: model listing, connection validation, provider-specific calls, and the settings UI remain incomplete. No D1 migration or RSS changes.
+- PR #18 merged after backend and frontend tests/build passed. No D1 migration or RSS changes.
 
-### 2027-01-01 — AI Provider model listing API (PR #19 candidate)
+### 2027-01-01 — AI Provider model listing API (PR #19 merged)
 
 - Added administrator-only `GET /api/v1/ai/providers/{providerId}/models`.
 - Resolves provider configuration from the AI setting without returning or logging the stored API key.
 - Implements model-list response parsing for OpenAI-compatible, Gemini, Anthropic-compatible and Ollama endpoints, including Gemini generation-capability filtering and bounded cursor pagination.
 - Uses a 15-second timeout, a 1 MiB response limit, a 2,000-model cap, manual redirect handling, HTTPS when an API key is present, and rejects localhost/private IP literal endpoints because Cloudflare Workers cannot reach the user's LAN.
 - Added route regressions for access control, sorted/deduplicated model results, authorization headers, Gemini filtering, private endpoint rejection and redirect refusal.
-- This is model discovery only; provider connection validation on save, AI text generation, transcription through external providers, and playground UI remain open. No D1 migration or RSS changes.
+- Backend typecheck and security tests plus frontend tests/build passed. Cloudflare preview build failed without actionable annotations and was not deployed; the same Cloudflare integration failure is recorded on PR #13, #15 and #17. Merge commit: `6f4a17f0d36dcde2c1a7af38fb878f892e118a6f`. No production deployment, D1 migration or RSS changes.
+
+### 2027-01-01 — AI Provider setting validation and connection checks (PR #20 candidate)
+
+- Restricts AI instance setting reads to administrators, matching upstream 26.11.3; ordinary users receive no provider endpoints or configuration.
+- Validates the eight supported provider types, unique IDs, titles, endpoint URLs, required API keys, capability/model references, transcription language and prompt limits.
+- An empty API key reuses the stored key only when provider ID, type and endpoint still identify the same connection. Changing type or endpoint requires a new key; keys are never returned in responses.
+- New or changed external providers are checked through the bounded model-list request before settings are persisted. Unchanged providers are not contacted.
+- Preserves the project's existing Cloudflare Workers AI transcription provider as a built-in extension without pretending it is an upstream BYOK provider.
+- Adds security regressions for admin-only reads, secret preservation, endpoint/key changes and built-in Workers AI compatibility.
+- Pending CI. No D1 schema migration or production deployment.
 
 ## 记录规则
 

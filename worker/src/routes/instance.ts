@@ -7,12 +7,13 @@ import { getAppVersion } from "../version";
 import { deleteCachedKeys, getCachedJson, putCachedJson } from "../cache";
 import { getUploadPolicy } from "../storage";
 import { formatUser } from "./users";
+import { listProviderModels, type StoredAIProvider } from "./ai";
 
 type InstApp = { Bindings: Env; Variables: { user: UserPayload } };
 
 export const instanceRoutes = new Hono<InstApp>();
 
-const PUBLIC_INSTANCE_SETTING_KEYS = new Set(["GENERAL", "MEMO_RELATED", "TAGS", "AI"]);
+const PUBLIC_INSTANCE_SETTING_KEYS = new Set(["GENERAL", "MEMO_RELATED", "TAGS"]);
 
 function getInstanceSettingKey(name: string): string {
   return settingDB.normalizeInstanceSettingName(name).split("/").pop() || "";
@@ -81,6 +82,193 @@ function sanitizeAISettingValue(name: string, value: string): string {
   } catch {
     return "{}";
   }
+}
+
+const AI_PROVIDER_DEFAULT_ENDPOINTS: Record<number, string> = {
+  1: "https://api.openai.com/v1",
+  2: "https://generativelanguage.googleapis.com/v1beta",
+  3: "https://api.anthropic.com",
+  4: "https://api.deepseek.com",
+  5: "https://openrouter.ai/api/v1",
+  6: "http://localhost:11434/v1",
+};
+
+const AI_PROVIDER_CAPABILITIES: Record<number, Set<string>> = {
+  1: new Set(["TEXT_GENERATION", "TRANSCRIPTION"]),
+  2: new Set(["TEXT_GENERATION", "TRANSCRIPTION"]),
+  3: new Set(["TEXT_GENERATION"]),
+  4: new Set(["TEXT_GENERATION"]),
+  5: new Set(["TEXT_GENERATION", "TRANSCRIPTION"]),
+  6: new Set(["TEXT_GENERATION"]),
+  7: new Set(["TEXT_GENERATION", "TRANSCRIPTION"]),
+  8: new Set(["TEXT_GENERATION"]),
+};
+
+function parseAISetting(value: string | undefined): Record<string, any> {
+  try {
+    const parsed = value ? JSON.parse(value) : {};
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function readAIProviderType(value: unknown): number {
+  if (typeof value === "number") return value;
+  if (typeof value === "string") {
+    if (/^\d+$/.test(value)) return Number(value);
+    const names: Record<string, number> = {
+      OPENAI: 1,
+      GEMINI: 2,
+      ANTHROPIC: 3,
+      DEEPSEEK: 4,
+      OPENROUTER: 5,
+      OLLAMA: 6,
+      OPENAI_COMPATIBLE: 7,
+      ANTHROPIC_COMPATIBLE: 8,
+    };
+    return names[value] ?? Number.NaN;
+  }
+  return Number.NaN;
+}
+
+function normalizeAIEndpoint(type: number, rawEndpoint: unknown): string {
+  const endpoint = typeof rawEndpoint === "string" ? rawEndpoint.trim().replace(/\/+$/, "") : "";
+  if (!endpoint && (type === 7 || type === 8)) {
+    throw new Error("Provider endpoint is required for compatible provider types.");
+  }
+  if (endpoint) {
+    let parsed: URL;
+    try {
+      parsed = new URL(endpoint);
+    } catch {
+      throw new Error("Provider endpoint must be a valid HTTP or HTTPS URL.");
+    }
+    if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname ||
+        parsed.username || parsed.password || parsed.search || parsed.hash) {
+      throw new Error("Provider endpoint must be an HTTP or HTTPS URL without credentials, query, or fragment.");
+    }
+  }
+  return endpoint === AI_PROVIDER_DEFAULT_ENDPOINTS[type] ? "" : endpoint;
+}
+
+function validateAIModelSelection(
+  field: "transcription" | "textGeneration",
+  raw: any,
+  providers: StoredAIProvider[],
+): Record<string, string> | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error(field + " configuration must be an object.");
+  }
+  const providerId = typeof (raw.providerId ?? raw.provider_id) === "string"
+    ? String(raw.providerId ?? raw.provider_id).trim()
+    : "";
+  const model = typeof raw.model === "string" ? raw.model.trim() : "";
+  if (!providerId) throw new Error(field + " provider is required.");
+  if (!model || new TextEncoder().encode(model).byteLength > 256) {
+    throw new Error(field + " model must be between 1 and 256 bytes.");
+  }
+  const provider = providers.find((item) => item.id === providerId);
+  if (!provider) throw new Error(field + " references an unknown provider.");
+  const capability = field === "transcription" ? "TRANSCRIPTION" : "TEXT_GENERATION";
+  if (provider.id === "cloudflare-ai" && field === "textGeneration") {
+    throw new Error("Cloudflare Workers AI currently supports transcription only.");
+  }
+  if (!AI_PROVIDER_CAPABILITIES[Number(provider.type)]?.has(capability)) {
+    throw new Error("Selected AI provider does not support " + field + ".");
+  }
+  if (field === "transcription") {
+    const language = typeof raw.language === "string" ? raw.language.trim() : "";
+    const prompt = typeof raw.prompt === "string" ? raw.prompt : "";
+    if (language.length > 32) throw new Error("Transcription language is too long.");
+    if (new TextEncoder().encode(prompt).byteLength > 4096) throw new Error("Transcription prompt is too long.");
+    return { providerId, model, language, prompt };
+  }
+  return { providerId, model };
+}
+
+function prepareAISettingForWrite(
+  input: unknown,
+  storedValue: string | undefined,
+): { value: Record<string, any>; providersToCheck: StoredAIProvider[] } {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error("AI setting must be an object.");
+  }
+  const nextInput = input as Record<string, any>;
+  const stored = parseAISetting(storedValue);
+  const storedProviders: StoredAIProvider[] = Array.isArray(stored.providers) ? stored.providers : [];
+  const storedById = new Map(storedProviders.filter((provider) => typeof provider?.id === "string").map((provider) => [provider.id!, provider]));
+  const rawProviders = nextInput.providers === undefined ? storedProviders : nextInput.providers;
+  if (!Array.isArray(rawProviders) || rawProviders.length > 32) {
+    throw new Error("AI setting providers must be a list of at most 32 providers.");
+  }
+
+  const seen = new Set<string>();
+  const providersToCheck: StoredAIProvider[] = [];
+  const providers: StoredAIProvider[] = rawProviders.map((raw: any, index: number) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      throw new Error("AI provider at index " + index + " must be an object.");
+    }
+    const id = typeof raw.id === "string" && raw.id.trim() ? raw.id.trim() : crypto.randomUUID();
+    if (id.length > 128 || seen.has(id)) throw new Error("AI provider IDs must be unique and at most 128 characters.");
+    seen.add(id);
+    const title = typeof raw.title === "string" ? raw.title.trim() : "";
+    if (!title || title.length > 128) throw new Error("AI provider title is required and must be at most 128 characters.");
+    const type = readAIProviderType(raw.type);
+    if (!Number.isInteger(type) || type < 1 || type > 8) throw new Error("AI provider has an unsupported type.");
+    const endpoint = normalizeAIEndpoint(type, raw.endpoint);
+    const previous = storedById.get(id);
+    let previousEndpoint = "";
+    if (previous) {
+      try {
+        previousEndpoint = normalizeAIEndpoint(Number(previous.type), previous.endpoint);
+      } catch {
+        previousEndpoint = typeof previous.endpoint === "string" ? previous.endpoint.trim().replace(/\/+$/, "") : "";
+      }
+    }
+    const sameConnection = !!previous && Number(previous.type) === type && previousEndpoint === endpoint;
+    let apiKey = typeof raw.apiKey === "string" ? raw.apiKey.trim() : "";
+    if (!apiKey && sameConnection && typeof previous?.apiKey === "string") {
+      apiKey = previous.apiKey;
+    }
+    const isCloudflareBuiltIn = id === "cloudflare-ai" && type === 1 && endpoint === "" && title === "Cloudflare Workers AI";
+    if (type >= 1 && type <= 5 && !apiKey && !isCloudflareBuiltIn) {
+      throw new Error("AI provider " + title + " requires an API key.");
+    }
+    if (apiKey.length > 4096) throw new Error("AI provider API key is too long.");
+
+    const provider: StoredAIProvider = { id, title, type, endpoint, apiKey };
+    const previousKey = typeof previous?.apiKey === "string" ? previous.apiKey : "";
+    if ((!sameConnection || previousKey !== apiKey) && !isCloudflareBuiltIn) providersToCheck.push(provider);
+    return provider;
+  });
+
+  const readOptionalConfig = (camel: string, snake: string) =>
+    nextInput[camel] !== undefined ? nextInput[camel] : nextInput[snake];
+  const transcriptionInput = readOptionalConfig("transcription", "transcription");
+  const textGenerationInput = readOptionalConfig("textGeneration", "text_generation");
+  const transcription = validateAIModelSelection(
+    "transcription",
+    transcriptionInput === undefined
+      ? (nextInput.providers === undefined ? stored.transcription : undefined)
+      : transcriptionInput,
+    providers,
+  );
+  const textGeneration = validateAIModelSelection(
+    "textGeneration",
+    textGenerationInput === undefined ? (stored.textGeneration ?? stored.text_generation) : textGenerationInput,
+    providers,
+  );
+
+  return {
+    value: {
+      providers,
+      ...(transcription ? { transcription } : {}),
+      ...(textGeneration ? { textGeneration } : {}),
+    },
+    providersToCheck,
+  };
 }
 
 // Get instance profile
@@ -255,7 +443,26 @@ instanceRoutes.patch("/settings/*", authRequired, async (c) => {
   const innerValue = (field && settingInput[field] !== undefined)
     ? settingInput[field]
     : (settingInput.value ?? {});
-  const valueStr = typeof innerValue === "string" ? innerValue : JSON.stringify(innerValue);
+  let valueStr = typeof innerValue === "string" ? innerValue : JSON.stringify(innerValue);
+  if (key === "AI") {
+    try {
+      const stored = await settingDB.getInstanceSetting(c.env.DB, "AI");
+      const prepared = prepareAISettingForWrite(innerValue, stored?.value);
+      for (const provider of prepared.providersToCheck) {
+        await listProviderModels(provider);
+      }
+      valueStr = JSON.stringify(prepared.value);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "AI provider settings are invalid.";
+      const status = message.includes("timed out") ? 504 :
+        message.includes("must") || message.includes("requires") || message.includes("unsupported") ||
+        message.includes("references") || message.includes("does not support") || message.includes("rejected its API key") ||
+        message.includes("is required") || message.includes("HTTPS is required")
+          ? 400
+          : 502;
+      return c.json({ error: message }, status);
+    }
+  }
 
   await settingDB.setSystemSetting(c.env.DB, name, valueStr, settingInput.description);
   const settingCacheKeys =
