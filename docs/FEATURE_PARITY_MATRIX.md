@@ -37,7 +37,7 @@
 | AI 标签建议 | 草稿生成建议并偏好常用标签 | 当前只有基础编辑器建议与 Workers AI 转写路由 | 待开发 | P2 | 提供商、限流、空结果和失败提示 |
 | AI Provider | 多 Provider 类型、模型目录、连通性检查、Playground | worker/src/routes/ai.ts、instance.ts、web/src/connect.ts、web/src/hooks/useAIQueries.ts、web/src/components/Settings/AISection.tsx | 部分对齐 | P1 | PR #17 完成 API Key 只写不读及旧缓存隔离；PR #18 完成 8 种 Provider 类型目录 API；PR #19 完成管理员模型列表 API与前端 hooks；PR #20 完成服务端 Provider 校验、密钥复用规则、连接检查和管理员访问控制；PR #21 完成多 Provider 设置 UI、文本生成/转写模型选择及 OpenAI / Gemini 外部转写；PR #22 完成文本生成 Provider 配置、SuggestTags API、编辑器入口、Profile 功能标记与用户限流；PR #23 完成标签建议与语音转写 Playground（音频上传及录音）；仍需 AI 浏览器验收及更完整的 Provider / Playground 场景验证 |
 | 音频转写 | 录音上传并返回转写文字 | worker/src/routes/ai.ts | 已有基础 | P2 | 文件限制、模型失败、语言、重试 |
-| 日历 | 月视图、日期跳转、同日多条 Memo，并遵循当前作者或 Space Place | web/src/pages/Calendar.tsx、calendar-utils.ts、PlaceContext、buildMemoCreatorFilter | 部分对齐 | P1 | PR #13 增加 Space 过滤；PR #15 补 Home 作者过滤；PR #16 补完整月份分页与本地化 +N more；仍需浏览器验收时间基准、月选择器与完整布局 |
+| 日历 | 月视图、日期跳转、同日多条 Memo，并遵循当前作者或 Space Place | web/src/pages/Calendar.tsx、calendar-utils.ts、PlaceContext、buildMemoCreatorFilter | 部分对齐 | P1 | PR #13 增加 Space 过滤；PR #15 补 Home 作者过滤；PR #16 曾合并到未进入 main 的 feature branch，未包含在当前 main；本 PR 将分页、+N more、月选择器、当地日边界和响应式日面板重新落入 main；仍需浏览器验收键盘操作与完整布局 |
 | 地图 | 带位置 Memo 的地图展示，并遵循当前作者或 Space Place | web/src/pages/Map.tsx、UserMemoMap、PlaceContext | 部分对齐 | P2 | PR #13 增加 Space 过滤；PR #15 补 Home 作者过滤；仍需验收聚合、定位范围和加载状态 |
 | Memo Views | 保存过滤条件并再次使用 | worker/src/routes/users.ts、web/src/pages/MemoViews.tsx | 已有基础 | P2 | CEL 兼容、图标、排序、权限 |
 | 附件库 | 媒体、音频、文档及未关联文件，并遵循当前作者或 Space Place | worker/src/routes/attachments.ts、useAttachmentLibrary、PlaceContext | 部分对齐 | P1 | PR #13 增加 Space 过滤；PR #15 补 Memo creator 过滤并保留本人未关联附件；仍需分页和权限验收 |
