@@ -23,7 +23,7 @@ app.use("/api/*", cors());
 
 // Hono sub-router path joining treats the RPC colon suffix as a parameter;
 // register this exact RPC path at the root router instead.
-app.post(/^\\/api\\/v1\\/ai:transcribe$/, authRequired, transcribeAudioHandler);
+app.post(/^\/api\/v1\/ai:transcribe$/, authRequired, transcribeAudioHandler);
 
 const GRPC_STATUS_CODES: Record<number, number> = {
   400: 3,
