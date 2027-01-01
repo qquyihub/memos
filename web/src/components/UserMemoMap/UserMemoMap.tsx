@@ -15,6 +15,7 @@ import { Memo } from "@/types/proto/api/v1/memo_service_pb";
 
 interface Props {
   creator?: string;
+  spaceName?: string;
   className?: string;
 }
 
@@ -46,15 +47,18 @@ const MapFitBounds = ({ memos }: { memos: Memo[] }) => {
   return null;
 };
 
-const UserMemoMap = ({ creator, className }: Props) => {
-  const creatorFilter = useMemo(() => (creator ? buildMemoCreatorFilter(creator) : undefined), [creator]);
+const UserMemoMap = ({ creator, spaceName, className }: Props) => {
+  const memoFilter = useMemo(() => {
+    const filters = [creator ? buildMemoCreatorFilter(creator) : undefined, spaceName ? `space == ${JSON.stringify(spaceName)}` : undefined];
+    return filters.filter(Boolean).join(" && ") || undefined;
+  }, [creator, spaceName]);
 
   const { data, isLoading } = useInfiniteMemos(
     {
       state: State.NORMAL,
       orderBy: "create_time desc",
       pageSize: 1000,
-      filter: creatorFilter,
+      filter: memoFilter,
     },
     { enabled: true },
   );
