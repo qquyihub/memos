@@ -70,7 +70,15 @@ beforeEach(async () => {
 afterEach(() => sqlite.close());
 
 function request(path, options = {}) {
-  return app.request(`https://memos.test${path}`, options, env);
+  // Hono's Cloudflare runtime normally provides this automatically. Supply a
+  // small compatible context in route tests so webhook waitUntil calls work.
+  const executionCtx = {
+    waitUntil(promise) {
+      void Promise.resolve(promise).catch(() => {});
+    },
+    passThroughOnException() {},
+  };
+  return app.request(`https://memos.test${path}`, options, env, executionCtx);
 }
 
 function asUser(username, body) {
@@ -239,7 +247,7 @@ test("public attachments and valid private share links remain accessible anonymo
   const privatePath = addAttachment({ uid: "sharedfile", memoId: 3 });
   sqlite.exec("INSERT INTO memo_share (uid, memo_id, creator_id) VALUES ('validshare', 3, 2)");
   assert.equal((await request(publicPath)).status, 200);
-  assert.equal((await request(privatePath)).status, 403);
+  assert.equal((await request(privatePath)).status, 401);
   const shared = await request(`${privatePath}?share_token=validshare`);
   assert.equal(shared.status, 200);
   assert.equal(shared.headers.get("Cache-Control"), "private, no-store");
