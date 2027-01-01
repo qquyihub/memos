@@ -10,7 +10,7 @@ import { instanceRoutes } from "./routes/instance";
 import { healthRoutes } from "./routes/health";
 import { shortcutRoutes } from "./routes/shortcuts";
 import { idpRoutes } from "./routes/idp";
-import { aiRoutes, transcribeAudioHandler } from "./routes/ai";
+import { aiRoutes, suggestTagsHandler, transcribeAudioHandler } from "./routes/ai";
 import { authRequired } from "./middleware/auth";
 import { sseRoutes } from "./routes/sse";
 import { spaceRoutes } from "./routes/spaces";
@@ -24,8 +24,9 @@ app.use("/api/*", cors());
 // Hono sub-router path joining treats the RPC colon suffix as a parameter;
 // register this exact RPC path at the root router instead.
 app.post("/api/v1/ai*", authRequired, async (c) => {
-  if (c.req.path !== "/api/v1/ai:transcribe") return c.notFound();
-  return transcribeAudioHandler(c);
+  if (c.req.path === "/api/v1/ai:transcribe") return transcribeAudioHandler(c);
+  if (c.req.path === "/api/v1/ai:suggestTags") return suggestTagsHandler(c);
+  return c.notFound();
 });
 
 const GRPC_STATUS_CODES: Record<number, number> = {

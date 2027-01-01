@@ -15,7 +15,7 @@ let objects;
 // Cloudflare credentials, a remote database, or an R2 bucket.
 beforeEach(async () => {
   sqlite = new DatabaseSync(":memory:");
-  for (const name of ["0001_initial.sql", "0002_webhooks.sql", "0003_performance_indexes.sql", "0004_spaces.sql", "0005_space_rss_tokens.sql"]) {
+  for (const name of ["0001_initial.sql", "0002_webhooks.sql", "0003_performance_indexes.sql", "0004_spaces.sql", "0005_space_rss_tokens.sql", "0006_ai_suggest_tag_rate_limits.sql"]) {
     sqlite.exec(readFileSync(new URL(`../../migrations/${name}`, import.meta.url), "utf8"));
   }
 
@@ -605,6 +605,164 @@ test("Gemini transcription sends inline audio and reads generated transcription 
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("AI tag suggestions use the configured OpenAI provider and only return valid candidate tags", async () => {
+  sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
+    "instance/settings/AI",
+    JSON.stringify({
+      providers: [{
+        id: "openai-text",
+        title: "OpenAI",
+        type: 1,
+        endpoint: "https://api.example.com/v1",
+        apiKey: "sk-text-secret",
+      }],
+      textGeneration: {
+        providerId: "openai-text",
+        model: "gpt-4.1-mini",
+      },
+    }),
+  );
+
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (input, init) => {
+    captured = { url: String(input), init };
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ tags: ["work", "existing", "new-tag"] }) } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  try {
+    const response = await request("/api/v1/ai:suggestTags", {
+      method: "POST",
+      ...asUser("alice", {
+        content: "A note about the project. #existing",
+        candidateTags: ["work", "existing", "personal"],
+      }),
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { tags: ["work"] });
+    assert.equal(captured.url, "https://api.example.com/v1/chat/completions");
+    assert.equal(captured.init.headers.get("Authorization"), "Bearer sk-text-secret");
+    const requestBody = JSON.parse(captured.init.body);
+    assert.equal(requestBody.model, "gpt-4.1-mini");
+    const prompt = JSON.parse(requestBody.messages[1].content);
+    assert.deepEqual(prompt.existingTags, ["existing"]);
+    assert.deepEqual(prompt.candidateTags, ["work", "personal"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Gemini text generation uses its API key header and returns generated tag suggestions", async () => {
+  sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
+    "instance/settings/AI",
+    JSON.stringify({
+      providers: [{
+        id: "gemini-text",
+        title: "Gemini",
+        type: 2,
+        endpoint: "",
+        apiKey: "gemini-text-secret",
+      }],
+      textGeneration: {
+        providerId: "gemini-text",
+        model: "gemini-2.5-flash",
+      },
+    }),
+  );
+
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (input, init) => {
+    captured = { url: String(input), init };
+    return new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ text: JSON.stringify({ tags: ["reading", "notes"] }) }] } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  try {
+    const response = await request("/api/v1/ai:suggestTags", {
+      method: "POST",
+      ...asUser("alice", {
+        content: "A short note about a book.",
+        candidateTags: ["reading", "books"],
+      }),
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { tags: ["reading"] });
+    assert.equal(captured.url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
+    assert.equal(captured.init.headers.get("x-goog-api-key"), "gemini-text-secret");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("AI tag suggestions are rate limited per user and hour", async () => {
+  sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
+    "instance/settings/AI",
+    JSON.stringify({
+      providers: [{
+        id: "openai-text",
+        title: "OpenAI",
+        type: 1,
+        endpoint: "https://api.example.com/v1",
+        apiKey: "sk-text-secret",
+      }],
+      textGeneration: { providerId: "openai-text", model: "gpt-4.1-mini" },
+    }),
+  );
+  const aliceId = sqlite.prepare("SELECT id FROM user WHERE username = 'alice'").get().id;
+  const windowStart = Math.floor(Math.floor(Date.now() / 1000) / 3600) * 3600;
+  sqlite.prepare("INSERT INTO ai_suggest_tag_rate_limits (user_id, window_start, request_count) VALUES (?, ?, 30)")
+    .run(String(aliceId), windowStart);
+
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ choices: [{ message: { content: '{"tags":["work"]}' } }] }), { status: 200 });
+  };
+  try {
+    const response = await request("/api/v1/ai:suggestTags", {
+      method: "POST",
+      ...asUser("alice", { content: "A memo about work." }),
+    });
+    assert.equal(response.status, 429);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("instance profile exposes AI feature readiness without exposing provider configuration", async () => {
+  sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
+    "instance/settings/AI",
+    JSON.stringify({
+      providers: [{
+        id: "openai-text",
+        title: "OpenAI",
+        type: 1,
+        endpoint: "https://api.example.com/v1",
+        apiKey: "sk-profile-secret",
+      }],
+      transcription: { providerId: "openai-text", model: "whisper-1", language: "", prompt: "" },
+      textGeneration: { providerId: "openai-text", model: "gpt-4.1-mini" },
+    }),
+  );
+
+  const response = await request("/api/v1/instance/profile", asUser("alice"));
+  assert.equal(response.status, 200);
+  const profile = await response.json();
+  assert.deepEqual(profile.aiFeatures, { transcription: true, tagSuggestions: true });
+  assert.equal(JSON.stringify(profile).includes("sk-profile-secret"), false);
+  assert.equal(JSON.stringify(profile).includes("api.example.com"), false);
+
+  const anonymous = await request("/api/v1/instance/profile");
+  assert.equal(anonymous.status, 200);
+  assert.equal("aiFeatures" in await anonymous.json(), false);
 });
 
 test("ordinary users cannot change their own account status", async () => {

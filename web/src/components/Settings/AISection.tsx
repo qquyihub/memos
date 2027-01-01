@@ -179,6 +179,15 @@ const AISection = () => {
     Boolean(transcriptionProvider && transcriptionProvider.id !== BUILTIN_PROVIDER_ID),
   );
   const transcriptionProviders = config.providers.filter((provider) => supports(provider, "TRANSCRIPTION", providerTypes));
+  const textGenerationProvider = useMemo(
+    () => config.providers.find((provider) => provider.id === config.textGeneration?.providerId),
+    [config.providers, config.textGeneration?.providerId],
+  );
+  const textGenerationModels = useAIProviderModels(
+    config.textGeneration?.providerId || "",
+    Boolean(textGenerationProvider),
+  );
+  const textGenerationProviders = config.providers.filter((provider) => supports(provider, "TEXT_GENERATION", providerTypes));
   const isEditingProvider = Boolean(editingProvider && config.providers.some((provider) => provider.id === editingProvider.id));
   const canReuseDraftKey = Boolean(
     editingProvider?.apiKeySet && draft &&
@@ -189,6 +198,10 @@ const AISection = () => {
   const handleSave = async () => {
     if (saving) return;
     if (config.transcription.providerId && !config.transcription.model.trim()) {
+      toast.error(t("setting.ai.model-required"));
+      return;
+    }
+    if (config.textGeneration && !config.textGeneration.model.trim()) {
       toast.error(t("setting.ai.model-required"));
       return;
     }
@@ -368,6 +381,64 @@ const AISection = () => {
             </div>
           );
         })}
+      </SettingGroup>
+
+      <SettingGroup
+        title={t("setting.ai.text-generation-title")}
+        description={t("setting.ai.text-generation-description")}
+        showSeparator
+      >
+        {textGenerationProviders.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("setting.ai.text-generation-empty-providers")}</p>
+        ) : (
+          <>
+            <SettingRow label={t("setting.ai.text-generation-provider")}>
+              <Select
+                value={config.textGeneration?.providerId || "none"}
+                onValueChange={(value) => {
+                  const provider = config.providers.find((item) => item.id === value);
+                  const spec = provider ? findSpec(providerTypes, provider.type) : undefined;
+                  setConfig((prev) => ({
+                    ...prev,
+                    textGeneration: value === "none"
+                      ? null
+                      : { providerId: value, model: suggestedModel(spec, "TEXT_GENERATION") },
+                  }));
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-72">
+                  <SelectValue placeholder={t("setting.ai.text-generation-no-provider")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{t("setting.ai.text-generation-no-provider")}</SelectItem>
+                  {textGenerationProviders.map((provider) => (
+                    <SelectItem key={provider.id} value={provider.id}>{provider.title}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </SettingRow>
+            {textGenerationProvider && config.textGeneration && (
+              <SettingRow label={t("setting.ai.text-generation-model")} description={t("setting.ai.text-generation-model-help")}>
+                <div className="w-full sm:w-96">
+                  <Input
+                    list="ai-text-generation-model-options"
+                    value={config.textGeneration.model}
+                    onChange={(event) => setConfig((prev) => ({
+                      ...prev,
+                      textGeneration: prev.textGeneration ? { ...prev.textGeneration, model: event.target.value } : null,
+                    }))}
+                    placeholder={suggestedModel(findSpec(providerTypes, textGenerationProvider.type), "TEXT_GENERATION")}
+                  />
+                  <datalist id="ai-text-generation-model-options">
+                    {(textGenerationModels.data?.models || []).map((model: string) => <option key={model} value={model} />)}
+                  </datalist>
+                  {textGenerationModels.isLoading && <p className="mt-1 text-xs text-muted-foreground">{t("common.loading")}</p>}
+                  {textGenerationModels.error && <p className="mt-1 text-xs text-destructive">{textGenerationModels.error instanceof Error ? textGenerationModels.error.message : "Failed to list models"}</p>}
+                </div>
+              </SettingRow>
+            )}
+          </>
+        )}
       </SettingGroup>
 
       <SettingGroup

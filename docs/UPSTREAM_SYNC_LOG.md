@@ -10,7 +10,7 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | `4366cda73f01303f996b52e930c90eaaa7f9d3d7`（PR #20 merge 后） |
+| 本仓库 main 检查时 HEAD | `6fad6c1f237eb5c7574f86ab4766c26d2a0f03a8`（PR #21 merge 后） |
 | 本仓库检查日期 | 2027-01-01 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
@@ -80,7 +80,7 @@
 - Adds security regressions for admin-only reads, secret preservation, endpoint/key changes and built-in Workers AI compatibility.
 - Backend and frontend tests/build passed; PR #20 merged as `4366cda73f01303f996b52e930c90eaaa7f9d3d7`. No D1 schema migration or production deployment.
 
-### 2027-01-01 — Multi-provider AI settings UI and external transcription (PR #21 candidate)
+### 2027-01-01 — Multi-provider AI settings UI and external transcription (PR #21 merged)
 
 - Replaces the Cloudflare-only settings screen with provider CRUD for the eight catalogued provider types while retaining the existing Cloudflare Workers AI built-in provider.
 - Adds masked-key state, same-connection key reuse, required re-entry when type / endpoint changes, default endpoint guidance, and public endpoint guidance for Ollama on Cloudflare Workers.
@@ -88,7 +88,18 @@
 - Implements OpenAI-compatible multipart transcription and Gemini inline-audio transcription; OpenRouter / OpenAI-compatible endpoints use the OpenAI transcription protocol.
 - Preserves text-generation configuration in settings and clears provider references when deleting or changing a provider that no longer supports the selected capability.
 - Adds Worker request tests for OpenAI-compatible and Gemini transcription, including server-side authorization headers and response parsing.
-- Backend typecheck/security regressions and frontend tests/build passed. Cloudflare Workers preview build failed and reported `Not deployed`; this is consistent with the recurring Cloudflare build-integration failure on earlier PRs and must be resolved separately before deployment. Browser QA remains open. SuggestTags / text-generation execution and Playground remain incomplete. No D1 migration or production deployment.
+- Backend typecheck/security regressions and frontend tests/build passed. Cloudflare Workers preview build failed and reported `Not deployed`; this is consistent with the recurring Cloudflare build-integration failure on earlier PRs and must be resolved separately before deployment. Merge commit: `6fad6c1f237eb5c7574f86ab4766c26d2a0f03a8`. Browser QA remains open. SuggestTags / text-generation execution and Playground remain incomplete. No D1 migration or production deployment.
+
+### 2027-01-01 — AI text generation, SuggestTags and editor integration (PR #22 candidate)
+
+- Adds per-user / per-hour D1 rate limits for AI tag suggestions (30 requests per hour) with a new migration `0006_ai_suggest_tag_rate_limits.sql`.
+- Adds provider-agnostic text generation for OpenAI-compatible, Gemini, Anthropic-compatible, and other catalogued providers.
+- Implements `POST /api/v1/ai:suggestTags` with bounded draft / candidate inputs, prompt-injection-aware instructions, existing-tag exclusion, candidate preference, output validation and a maximum of three candidate suggestions (one new tag fallback).
+- Instance Profile now exposes only signed-in users' `aiFeatures.transcription` and `aiFeatures.tagSuggestions` readiness booleans; no provider ID, endpoint, model or credential is exposed.
+- Memo editor reads the profile readiness flags rather than attempting to read admin-only AI settings, adds a Suggest tags toolbar action, and inserts suggestions only if the draft has not changed while generation was in progress.
+- AI settings UI now exposes text-generation provider and model selection.
+- Adds OpenAI and Gemini SuggestTags request tests, per-user rate-limit test and Profile redaction / readiness test.
+- Backend typecheck/security regressions and frontend tests/build passed. Cloudflare Workers preview build failed and reported `Not deployed`, consistent with the recurring integration failure on previous PRs. D1 migration `0006` is included and exercised in tests but has not been applied to production. Browser QA remains open; no production deployment.
 
 ## 记录规则
 

@@ -83,6 +83,12 @@
 - [ ] 转写模型可从 Provider 模型列表选择，也允许手动输入模型 ID。
 - [ ] OpenAI-compatible / Gemini / OpenRouter 转写请求使用服务端密钥，返回结果不泄漏密钥；Cloudflare Workers AI 内置转写继续可用。
 - [ ] Provider 删除或类型改变时，清除引用该 Provider 的不兼容转写 / 文本生成配置。
+- [ ] AI Setting 管理员可配置文本生成 Provider 和模型，保存后普通用户 Profile 只获得 tagSuggestions readiness 布尔值。
+- [ ] 普通用户 Profile 不包含 Provider ID、endpoint、model 或 API Key。
+- [ ] SuggestTags 支持 OpenAI-compatible、Gemini、Anthropic 及其他已配置文本 Provider；模型输出需经过标签语法、候选列表、已有标签和数量过滤。
+- [ ] SuggestTags 每用户每小时最多 30 次；内容不超过 64 KiB，候选标签最多 64 项。
+- [ ] 编辑器仅在 Profile 表示已启用标签建议时显示入口；生成期间禁用重复请求；草稿被修改时不插入过期建议。
+- [ ] 建议标签插入草稿后可正常编辑和保存，不自动提交 Memo。
 - [ ] AI Provider 类型目录仅管理员可读取，并完整返回 26.11.3 的 8 种类型、默认 endpoint、API Key 规则、API Key 获取链接、本地服务标记和能力。
 - [ ] 未知 Provider 类型不被 UI 或 API 静默当作 OpenAI。
 - [ ] Provider 模型列表 API 仅管理员可访问，按 provider ID 读取已保存配置。
