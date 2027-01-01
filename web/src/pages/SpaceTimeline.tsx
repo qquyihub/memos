@@ -39,15 +39,18 @@ const SpaceTimeline = () => {
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-semibold">{space.title}</h1>
           {space.description && <p className="mt-1 text-sm text-muted-foreground">{space.description}</p>}
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("space.member-count", { count: space.memberCount ?? 0 })}
-          </p>
+          {typeof space.memberCount === "number" && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("space.member-count", { count: space.memberCount })}
+            </p>
+          )}
         </div>
-        <Link to={`/spaces/${spaceUid}/settings`}>
-          <Button size="sm" variant="outline">
-            <SettingsIcon />
-            {t("common.settings")}
-          </Button>
+        <Link
+          to={`/spaces/${spaceUid}/settings`}
+          className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+        >
+          <SettingsIcon className="size-4" />
+          {t("common.settings")}
         </Link>
       </div>
 
