@@ -24,7 +24,7 @@
 - AI：保留 Workers AI 转写能力；新增 AI 提供商时采用服务端适配，不向浏览器暴露密钥。
 - 前端：React + Vite；当前项目有自己的 REST 客户端和兼容层。
 - 部署：保留 Wrangler、GitHub Actions 和现有 cf:setup / cf:init / cf:deploy 流程。
-- 项目特色：保留个人 RSS、Explore RSS、SSE，以及本项目已有的 Cloudflare 配置能力。
+- 项目特色：保留个人 RSS、Explore RSS、Space 公开与成员专属 RSS、SSE，以及本项目已有的 Cloudflare 配置能力。
 - RSS 兼容契约：固定保留 `GET /u/:username/rss.xml` 与 `GET /explore/rss.xml`，不改地址、不增加登录要求；另提供 `GET /spaces/:spaceUid/rss.xml`。Space RSS 无 token 时仅输出该 Space 最新 50 条 `PUBLIC` + `NORMAL` 非评论 Memo；带成员 token 时按 token 所属成员当前可读范围输出 `PUBLIC` / `PROTECTED` / `SPACE`，以及该成员自己创建的 `PRIVATE` Memo。成员 token 只存 SHA-256 摘要、创建时仅返回一次、每人每 Space 最多 10 个；成员离开/被移出时必须撤销其所有 token。成员 Feed 使用 `private, no-store`，绝不能进入共享缓存；公开 Feed 使用 600 秒公开缓存。
 
 禁止未经明确设计和迁移方案就：
