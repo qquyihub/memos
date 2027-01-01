@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import { useMemos } from "@/hooks/useMemoQueries";
 import { usePlace } from "@/contexts/PlaceContext";
+import useCurrentUser from "@/hooks/useCurrentUser";
+import { buildMemoCreatorFilter } from "@/helpers/resource-names";
 import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/v1/common_pb";
 import type { Memo } from "@/types/proto/api/v1/memo_service_pb";
@@ -32,6 +34,7 @@ const Calendar = () => {
   const navigate = useNavigate();
   const params = useParams<{ year?: string; month?: string; day?: string }>();
   const { place } = usePlace();
+  const currentUser = useCurrentUser();
 
   const now = new Date();
   const parsedYear = Number(params.year);
@@ -42,7 +45,11 @@ const Calendar = () => {
   const { start, startSeconds, endSeconds } = getMonthRange(year, month);
 
   const dateFilter = `created_ts >= ${startSeconds} && created_ts < ${endSeconds}`;
-  const placeFilter = place.type === "space" ? `space == ${JSON.stringify(place.spaceName)}` : undefined;
+  const placeFilter = place.type === "space"
+    ? `space == ${JSON.stringify(place.spaceName)}`
+    : place.type === "home" && currentUser
+      ? buildMemoCreatorFilter(currentUser.name)
+      : undefined;
   const filter = [dateFilter, placeFilter].filter(Boolean).join(" && ");
   const { data, isLoading } = useMemos({ state: State.NORMAL, filter, pageSize: 1000, orderBy: "create_time asc" });
   const memos = data?.memos || [];

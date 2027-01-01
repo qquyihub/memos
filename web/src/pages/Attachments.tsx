@@ -19,6 +19,7 @@ import PreviewImageDialog from "@/components/PreviewImageDialog";
 import { Button } from "@/components/ui/button";
 import { attachmentServiceClient } from "@/connect";
 import { usePlace } from "@/contexts/PlaceContext";
+import useCurrentUser from "@/hooks/useCurrentUser";
 import { type AttachmentLibraryStats, type AttachmentLibraryTab, useAttachmentLibrary } from "@/hooks/useAttachmentLibrary";
 import { useBatchDeleteAttachments } from "@/hooks/useAttachmentQueries";
 import useDialog from "@/hooks/useDialog";
@@ -71,6 +72,7 @@ const Attachments = () => {
   const t = useTranslate();
   const md = useMediaQuery("md");
   const { place } = usePlace();
+  const currentUser = useCurrentUser();
   const deleteUnusedAttachmentsDialog = useDialog();
   const [activeTab, setActiveTab] = useState<AttachmentLibraryTab>("media");
   const [previewState, setPreviewState] = useState({ open: false, initialIndex: 0 });
@@ -91,7 +93,11 @@ const Attachments = () => {
     refetch,
     stats,
     unusedItems,
-  } = useAttachmentLibrary(i18n.language, place.type === "space" ? place.spaceName : undefined);
+  } = useAttachmentLibrary(
+    i18n.language,
+    place.type === "space" ? place.spaceName : undefined,
+    place.type === "home" ? currentUser?.name : undefined,
+  );
 
   const currentItemsCount = useMemo(() => TAB_COUNT_SELECTOR[activeTab](stats), [activeTab, stats]);
 

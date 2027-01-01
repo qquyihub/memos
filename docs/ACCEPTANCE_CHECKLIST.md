@@ -10,6 +10,9 @@
 - [ ] 移动端使用可操作的导航抽屉，弹层不溢出视口。
 - [ ] Home / Explore 时间线的容器宽度、卡片间距和排序已核对。
 - [ ] MemoView 标题、作者、时间、标签、Audience、附件、评论布局已核对。
+- [ ] Memo 卡片空白区域右键打开 More 操作菜单，并在视口边缘正确定位。
+- [ ] 链接、图片、视频、表单控件和已选中文本右键保留浏览器原生菜单。
+- [ ] 右键菜单的编辑、置顶、复制、归档/恢复、删除权限与点击 More 菜单一致。
 - [ ] 编辑器工具栏、输入区、Slash 菜单、快捷键和 Focus Mode 已核对。
 - [ ] Settings 分类、分组、表单控件和说明文本已核对。
 - [ ] Calendar、Map、Attachment Library、Inbox 和 Memo Views 页面已核对。
@@ -170,9 +173,11 @@
 
 - [ ] 从 Place Switcher 选择 Home、Explore 或 Space 后，选择状态在 Calendar、Map、Attachments 之间保持。
 - [ ] 刷新 Calendar、Map、Attachments 页面后仍恢复所选 Place。
+- [ ] Home 选中时，Calendar、Map、Attachments 仅显示当前用户创建的 Memo / 附件；Explore 保持全局可读范围；Space 选中时只显示当前 Space 内容。
 - [ ] Calendar 月视图和单日列表均按当前 Space 过滤，不混入其他 Space 或全局 Memo。
 - [ ] Map 仅显示当前 Space 中可见且带位置的 Memo；非 Space Place 保持原有全局行为。
-- [ ] Attachment Library 的 Space 过滤由 Worker 服务端执行，不能仅依赖前端过滤。
+- [ ] Attachment Library 的 Space 和 creator 过滤均由 Worker 服务端执行，不能仅依赖前端过滤。
+- [ ] Home creator 附件过滤同时保留当前用户自己的未关联附件；Explore 仍可查看当前用户可访问 Memo 的附件。
 - [ ] 附件过滤继续执行原有 Memo Audience 与 Space membership 授权；非成员只能看到其本来有权读取的 PUBLIC/PROTECTED Memo 附件。
 - [ ] 畸形 Space filter 被拒绝；Space UID 通过 SQL 参数绑定，不得拼接到 SQL。
 - [ ] Home / Explore 选择会清除旧 Space scope；切换 Space 后各页面查询缓存按过滤条件隔离。

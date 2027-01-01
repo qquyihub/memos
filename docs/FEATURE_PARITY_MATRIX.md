@@ -26,7 +26,7 @@
 | 笔记编辑器 | 草稿、自动保存、快捷键、Slash、Audience、附件 | web/src/components/MemoEditor | 部分对齐 | P1 | 编辑状态、草稿恢复、键盘、附件顺序 |
 | 笔记渲染 | Markdown、代码、任务、Mermaid、数学公式、链接 | web/src/components/MemoContent | 已有基础 | P1 | XSS、渲染一致性、移动端换行 |
 | 笔记卡片 | 作者、时间、可见性、标签、附件、评论预览 | web/src/components/MemoView | 已有基础 | P1 | 版式、操作、元数据、响应式 |
-| 右键操作菜单 | 右键打开 More 菜单，保护链接/图片原生菜单 | web/src/components/MemoActionMenu | 部分对齐 | P1 | 指针位置、滚动容器、原生菜单保留 |
+| 右键操作菜单 | 右键打开 More 菜单，保护链接/图片/选中文本原生菜单 | web/src/components/MemoActionMenu、web/src/components/MemoView/contextMenu.ts | 部分对齐 | P1 | PR #14 增加卡片右键入口与原生菜单保护；仍需验收指针边界、滚动容器和键盘/触屏行为 |
 | 评论 | 创建、列表、权限、父子关系 | worker/src/routes/memos.ts、MemoCommentSection | 已有基础 | P1 | 评论 Audience、分页、父 Memo 权限 |
 | 反应 | 添加、删除、列表与 Emoji 选择 | worker/src/routes/memos.ts、MemoReactionListView | 已有基础 | P1 | 同一用户去重、状态刷新、键盘操作 |
 | 关联笔记 | Related Memo、Reference、Comment 关系 | worker/src/routes/memos.ts、worker/src/db/relation.ts | 已有基础 | P2 | 删除和权限、Snippet、循环引用 |
@@ -37,10 +37,10 @@
 | AI 标签建议 | 草稿生成建议并偏好常用标签 | 当前只有基础编辑器建议与 Workers AI 转写路由 | 待开发 | P2 | 提供商、限流、空结果和失败提示 |
 | AI Provider | 多 Provider 类型、模型目录、连通性检查、Playground | worker/src/routes/ai.ts 主要实现转写；web/src/components/Settings/AISection.tsx | 部分对齐 | P1 | 服务端密钥、模型列表、连通性、超时 |
 | 音频转写 | 录音上传并返回转写文字 | worker/src/routes/ai.ts | 已有基础 | P2 | 文件限制、模型失败、语言、重试 |
-| 日历 | 月视图、日期跳转、同日多条 Memo，并遵循当前 Place | web/src/pages/Calendar.tsx、PlaceContext | 部分对齐 | P1 | PR #13 增加 Space 过滤；仍需验收月份/日期切换、多条 Memo 和 +N more 细节 |
-| 地图 | 带位置 Memo 的地图展示，并遵循当前 Place | web/src/pages/Map.tsx、UserMemoMap、PlaceContext | 部分对齐 | P2 | PR #13 增加 Space 过滤；仍需验收聚合、定位范围和加载状态 |
+| 日历 | 月视图、日期跳转、同日多条 Memo，并遵循当前作者或 Space Place | web/src/pages/Calendar.tsx、PlaceContext、buildMemoCreatorFilter | 部分对齐 | P1 | PR #13 增加 Space 过滤；PR #15 补 Home 作者过滤；仍需浏览器验收与 +N more 行为核对 |
+| 地图 | 带位置 Memo 的地图展示，并遵循当前作者或 Space Place | web/src/pages/Map.tsx、UserMemoMap、PlaceContext | 部分对齐 | P2 | PR #13 增加 Space 过滤；PR #15 补 Home 作者过滤；仍需验收聚合、定位范围和加载状态 |
 | Memo Views | 保存过滤条件并再次使用 | worker/src/routes/users.ts、web/src/pages/MemoViews.tsx | 已有基础 | P2 | CEL 兼容、图标、排序、权限 |
-| 附件库 | 媒体、音频、文档及未关联文件，并遵循当前 Place | worker/src/routes/attachments.ts、useAttachmentLibrary、PlaceContext | 部分对齐 | P1 | PR #13 增加 Space 过滤并沿用附件可见性规则；仍需分页和权限验收 |
+| 附件库 | 媒体、音频、文档及未关联文件，并遵循当前作者或 Space Place | worker/src/routes/attachments.ts、useAttachmentLibrary、PlaceContext | 部分对齐 | P1 | PR #13 增加 Space 过滤；PR #15 补 Memo creator 过滤并保留本人未关联附件；仍需分页和权限验收 |
 | 附件存储 | R2 / S3 / WebDAV、大小限制和图片预处理 | worker/src/storage/index.ts、attachments.ts | 已有基础 | P0 | 对象键、Range、重复文件名、MIME |
 | 文件安全 | 私有附件授权、MIME 白名单和下载头 | worker/src/routes/files.ts | 已有基础 | P0 | 越权、过期会话、响应头 |
 | Inbox | 评论、提及和 Space 邀请 | worker/src/routes/users.ts、web/src/pages/Inboxes.tsx、UserMenu | 已有基础 | P1 | PR #12 将入口移至账户菜单并保留未读数；视觉验收仍待完成 |
