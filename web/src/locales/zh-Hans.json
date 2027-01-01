@@ -424,7 +424,7 @@
       "provider-title": "Provider 名称",
       "provider-title-required": "Provider 名称不能为空。",
       "provider-type": "Provider 类型",
-      "key-reentry": "Provider 类型或 endpoint 已变化，请重新输入 API Key。
+      "key-reentry": "Provider 类型或 endpoint 已变化，请重新输入 API Key。",
       "provider-type-openai": "OpenAI 兼容接口",
       "provider-type-anthropic-compatible": "Anthropic 兼容接口",
       "provider-type-required": "请选择 Provider 类型。",
@@ -443,7 +443,7 @@
       "transcription-language-help": "ISO 639-1 语言代码（如 en、de、zh）。留空则自动检测。",
       "transcription-language": "语言",
       "transcription-model": "模型",
-      "transcription-model-help": "可从 Provider 的模型列表中选择，也可以手动输入模型 ID。请填写该服务支持的语音转写模型。
+      "transcription-model-help": "可从 Provider 的模型列表中选择，也可以手动输入模型 ID。请填写该服务支持的语音转写模型。",
       "transcription-title": "语音转写",
       "cloudflare-ai-description": "AI 功能由 Cloudflare Workers AI 提供。音频转写使用运行在 Cloudflare 边缘网络上的 Whisper 模型。"
     },
