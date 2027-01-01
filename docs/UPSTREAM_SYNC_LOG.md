@@ -27,7 +27,9 @@
 | 2027-01-01 | 26.11.3 / Places navigation | `feat/space-place-switcher-20270101` / PR #10 | Adds a Home / Explore / Spaces place switcher, moves those destinations out of the primary navigation list, supports creating a Space from the switcher, and tests route-to-place selection | GitHub Actions CI run #35 succeeded | Merged; cross-page Space scope persistence and account/sidebar layout parity remain open |
 | 2027-01-01 | Cloudflare routing / project extension | `fix/space-rss-worker-first-routing-2027-01` / PR #7 | 在 `wrangler.toml` 增加精确 `/spaces/*/rss.xml` Worker-first 匹配，并增加防止 SPA 页面路由回归的测试 | GitHub CI：Worker tests 40/40、前端测试与构建通过；当时 Cloudflare preview 显示 Failed / Not deployed | 已合并；后续用户确认当前环境 RSS 各模式可用；更换部署环境或修改 RSS 时重新回归 |
 
-| 2027-01-01 | 26.11.3 / Space timeline and management separation | `feat/space-timeline-settings-split-20270101` / PR #11 pending | Adds a dedicated `/spaces/:spaceUid` shared timeline under MainLayout and moves Space metadata, members, invitations, and RSS controls to `/spaces/:spaceUid/settings`; constrains Space explorer context and preserves RSS controls | Awaiting GitHub Actions; no local execution | Candidate implementation only; do not mark accepted before CI and desktop/mobile permission checks |\n\n## 记录规则
+| 2027-01-01 | 26.11.3 / Space timeline and management separation | `feat/space-timeline-settings-split-20270101` / PR #11 pending | Adds a dedicated `/spaces/:spaceUid` shared timeline under MainLayout and moves Space metadata, members, invitations, and RSS controls to `/spaces/:spaceUid/settings`; constrains Space explorer context and preserves RSS controls | Awaiting GitHub Actions; no local execution | Candidate implementation only; do not mark accepted before CI and desktop/mobile permission checks |
+
+## 记录规则
 
 每次同步都要写入：
 
