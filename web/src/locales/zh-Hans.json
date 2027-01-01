@@ -434,7 +434,7 @@
       "get-api-key": "获取 API Key",
       "worker-endpoint-hint": "Cloudflare Workers 无法访问 localhost 或私有局域网地址，请使用 Worker 可访问的公网 endpoint。",
       "worker-endpoint-required": "请输入 Cloudflare Workers 可访问的公网 endpoint。",
-      "delete-provider-description": "如果语音转写正在使用该 Provider，删除后也会关闭转写功能。
+      "delete-provider-description": "如果语音转写正在使用该 Provider，删除后也会关闭转写功能。",
       "providers": "Providers",
       "transcription-description": "配置备忘录中录音的语音转文字功能。",
       "transcription-enable": "启用 AI 转写",
