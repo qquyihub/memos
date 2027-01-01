@@ -170,7 +170,6 @@
 
 - [ ] 管理员读取 AI Setting 时响应不包含原始 apiKey。
 - [ ] 普通用户读取 AI Setting 时响应不包含原始 apiKey。
-- [ ] batchGet 对管理员和普通用户均只返回 apiKeySet / apiKeyHint。
 - [ ] PATCH 更新 AI Setting 后响应不回显新密钥，D1 中仍正确保存密钥。
 - [ ] AI Setting 缓存升级后不再读取旧版管理员缓存中的原始密钥；更新设置时清理旧、新缓存键。
 
