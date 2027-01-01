@@ -473,6 +473,7 @@
       "try-transcription-description": "上传一段音频，测试已保存的转写 Provider 和模型。",
       "transcript-empty": "转写结果将在此处显示。",
       "no-transcript": "未检测到语音内容。",
+            "record": "录制音频",
       "upload-audio": "上传音频",
       "audio-formats": "支持最大 25 MB 的音频文件。",
       "transcription-title": "语音转写",
