@@ -29,6 +29,22 @@
 
 | 2027-01-01 | 26.11.3 / Space timeline and management separation | `feat/space-timeline-settings-split-20270101` / PR #11 merged | Adds a dedicated `/spaces/:spaceUid` shared timeline under MainLayout and moves Space metadata, members, invitations, and RSS controls to `/spaces/:spaceUid/settings`; constrains Space explorer context and preserves RSS controls | Backend, frontend tests and build passed; browser and multi-member permission checks remain open | Merged; partial implementation, not yet fully accepted |
 
+### 2027-01-01 — Creator Place and Memo context actions (PR #15 merged)
+
+- Home now scopes Calendar, Map, and Attachment Library to the current user's authored memos; Explore remains global readable scope; Space uses the selected shared Space scope.
+- Attachment creator filtering is enforced by Worker queries and preserves the current user's own unattached files while retaining memo visibility authorization.
+- Carries PR #14's Memo-card right-click More menu behavior, preserving native browser context menus for links, images, media, controls, editable content and selected text.
+- Added Worker regressions for creator scope, public memo visibility, unattached files, malformed filters and context-menu target handling.
+- Backend and frontend CI passed. Browser verification on desktop and mobile remains open. Merge commit: `c620a3ea092e5e0ed3a6a27fc9195b092aa52cf7`.
+
+### 2027-01-01 — Calendar month pagination and overflow (PR #16 merged)
+
+- Replaced the one-shot month query with automatic pagination so months are not silently truncated at 1,000 memos.
+- Day cells show two rows on narrow screens and three on desktop, with localized `+N more` for remaining entries.
+- Corrected selected-day end calculation to use the next local calendar date across daylight-saving transitions.
+- Added day-preview unit tests. Backend and frontend CI passed; browser layout and calendar interaction verification remain open.
+- Merge commit: `e742df7dc95191bc7b38dcc6de8ca1704bc70df4`.
+
 ### 2027-01-01 — AI Provider API key write-only security (PR #17 merged)
 
 - AI instance settings now redact provider `apiKey` for administrators as well as ordinary users, while retaining `apiKeySet` and deriving a masked `apiKeyHint` from the stored key instead of trusting a persisted hint.
