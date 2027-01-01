@@ -98,21 +98,7 @@ const PlaceSwitcher = ({ collapsed = false }: Props) => {
           {currentUser && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="flex items-center justify-between">
-                {t("space.spaces")}
-                <button
-                  type="button"
-                  className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                  aria-label={t("space.create")}
-                  title={t("space.create")}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    setCreateOpen(true);
-                  }}
-                >
-                  <PlusIcon className="size-4" />
-                </button>
-              </DropdownMenuLabel>
+              <DropdownMenuLabel>{t("space.spaces")}</DropdownMenuLabel>
               {isLoading ? (
                 <DropdownMenuItem disabled>{t("common.loading")}</DropdownMenuItem>
               ) : spaces.length > 0 ? (
@@ -134,7 +120,10 @@ const PlaceSwitcher = ({ collapsed = false }: Props) => {
               ) : (
                 <DropdownMenuItem disabled>{t("space.empty")}</DropdownMenuItem>
               )}
-              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setCreateOpen(true)}>
+                <PlusIcon className="size-4" />
+                {t("space.create")}
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => navigate(Routes.SPACES)}>
                 <UsersIcon className="size-4" />
                 {t("space.spaces")}
