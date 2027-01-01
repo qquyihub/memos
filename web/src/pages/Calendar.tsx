@@ -11,6 +11,7 @@ import { useInfiniteMemos } from "@/hooks/useMemoQueries";
 import { usePlace } from "@/contexts/PlaceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { buildMemoCreatorFilter } from "@/helpers/resource-names";
+import { getCalendarDayPreview } from "./calendar-utils";
 import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/v1/common_pb";
 import type { Memo } from "@/types/proto/api/v1/memo_service_pb";
@@ -134,6 +135,7 @@ const Calendar = () => {
           <div className="grid grid-cols-7">
             {cells.map((cell, index) => {
               const dayMemos = cell.inMonth ? memosByDay.get(cell.day) || [] : [];
+              const dayPreview = getCalendarDayPreview(dayMemos, md ? 3 : 2);
               const isToday = cell.date.toDateString() === now.toDateString();
               const isSelected = cell.inMonth && selectedDay === cell.day;
               return (
@@ -159,14 +161,14 @@ const Calendar = () => {
                   </span>
                   {cell.inMonth && (
                     <div className="flex w-full flex-col gap-0.5">
-                      {dayMemos.slice(0, md ? 3 : 2).map((memo) => (
+                      {dayPreview.items.map((memo) => (
                         <span key={memo.name} className="truncate rounded bg-primary/10 px-1 py-0.5 text-[10px] leading-4 text-foreground">
                           {memo.snippet || memo.content || "·"}
                         </span>
                       ))}
-                      {dayMemos.length > (md ? 3 : 2) && (
+                      {dayPreview.moreCount > 0 && (
                         <span className="truncate text-[10px] text-muted-foreground">
-                          {t("calendar.more-memos", { count: dayMemos.length - (md ? 3 : 2) })}
+                          {t("calendar.more-memos", { count: dayPreview.moreCount })}
                         </span>
                       )}
                     </div>
