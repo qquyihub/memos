@@ -14,6 +14,7 @@ import { aiRoutes } from "./routes/ai";
 import { sseRoutes } from "./routes/sse";
 import { spaceRoutes } from "./routes/spaces";
 import { exploreRssRoutes, rssRoutes } from "./routes/rss";
+import { spaceRssApiRoutes, spaceRssFeedRoutes } from "./routes/space-rss";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -80,6 +81,7 @@ app.route("/api/v1/users", userRoutes);
 app.route("/api/v1/attachments", attachmentRoutes);
 app.route("/api/v1/instance", instanceRoutes);
 app.route("/api/v1/spaces", spaceRoutes);
+app.route("/api/v1/spaces", spaceRssApiRoutes);
 app.route("/api/v1/health", healthRoutes);
 app.route("/api/v1/identity-providers", idpRoutes);
 app.route("/api/v1/sse", sseRoutes);
@@ -88,6 +90,7 @@ app.get("/u/:username", (c) => c.env.ASSETS.fetch(c.req.raw));
 app.get("/u/:username/", (c) => c.env.ASSETS.fetch(c.req.raw));
 app.route("/u", rssRoutes);
 app.route("/explore", exploreRssRoutes);
+app.route("/spaces", spaceRssFeedRoutes);
 
 app.notFound((c) => {
   return c.json({ code: 5, message: "Not Found", details: [] }, 404);
