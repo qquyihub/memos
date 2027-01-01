@@ -10,6 +10,7 @@ import {
 import { useInfiniteAttachments } from "@/hooks/useAttachmentQueries";
 import type { Attachment } from "@/types/proto/api/v1/attachment_service_pb";
 import { getAttachmentUrl, isMotionAttachment } from "@/utils/attachment";
+import { buildMemoCreatorFilter } from "@/helpers/resource-names";
 import { useTranslate } from "@/utils/i18n";
 import { type AttachmentVisualItem, buildAttachmentVisualItems } from "@/utils/media-item";
 
@@ -128,12 +129,13 @@ const groupMediaByMonth = (
     }));
 };
 
-export function useAttachmentLibrary(locale: string, spaceName?: string) {
+export function useAttachmentLibrary(locale: string, spaceName?: string, creatorName?: string) {
   const t = useTranslate();
+  const filters = [spaceName ? `space == ${JSON.stringify(spaceName)}` : undefined, creatorName ? buildMemoCreatorFilter(creatorName) : undefined].filter(Boolean);
   const query = useInfiniteAttachments({
     pageSize: PAGE_SIZE,
     orderBy: "create_time desc",
-    ...(spaceName ? { filter: `space == ${JSON.stringify(spaceName)}` } : {}),
+    ...(filters.length > 0 ? { filter: filters.join(" && ") } : {}),
   });
 
   const attachments = useMemo(() => (query.data?.pages ?? []).flatMap((page) => page.attachments), [query.data?.pages]);
