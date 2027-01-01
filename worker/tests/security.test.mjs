@@ -101,13 +101,13 @@ function addAttachment({ uid = "file", mime = "text/plain", memoId = 2, filename
   return `/file/attachments/${uid}/fixture.txt`;
 }
 
-test("AI provider API keys are write-only for admins and ordinary users", async () => {
+test("AI provider API keys are write-only and AI settings are admin-only", async () => {
   const setting = {
     providers: [{
       id: "provider-1",
       title: "Private provider",
       type: 1,
-      endpoint: "https://ai.example.test/v1",
+      endpoint: "https://api.example.com/v1",
       apiKey: "sk-secret-provider-key",
       apiKeySet: false,
       apiKeyHint: "sk-secret-provider-key",
@@ -124,45 +124,155 @@ test("AI provider API keys are write-only for admins and ordinary users", async 
     JSON.stringify(setting),
   );
 
-  for (const username of ["admin", "alice"]) {
-    const direct = await request("/api/v1/instance/settings/AI", asUser(username));
-    assert.equal(direct.status, 200);
-    const directBody = await direct.json();
-    const directProvider = directBody.aiSetting.providers[0];
-    assert.equal(directProvider.apiKey, "");
-    assert.equal(directProvider.apiKeySet, true);
-    assert.equal(directProvider.apiKeyHint, "sk-s…-key");
-    assert.equal(JSON.stringify(directBody).includes("sk-secret-provider-key"), false);
+  const direct = await request("/api/v1/instance/settings/AI", asUser("admin"));
+  assert.equal(direct.status, 200);
+  const directBody = await direct.json();
+  const directProvider = directBody.aiSetting.providers[0];
+  assert.equal(directProvider.apiKey, "");
+  assert.equal(directProvider.apiKeySet, true);
+  assert.equal(directProvider.apiKeyHint, "sk-s…-key");
+  assert.equal(JSON.stringify(directBody).includes("sk-secret-provider-key"), false);
 
-  }
+  const ordinary = await request("/api/v1/instance/settings/AI", asUser("alice"));
+  assert.equal(ordinary.status, 403);
 
-  const updated = await request("/api/v1/instance/settings/AI", {
-    method: "PATCH",
-    ...asUser("admin", {
-      setting: {
-        name: "instance/settings/AI",
-        aiSetting: {
-          providers: [{
-            id: "provider-2",
-            title: "Updated provider",
-            type: 1,
-            endpoint: "https://ai.example.test/v1",
-            apiKey: "sk-updated-secret",
-          }],
-        },
-      },
-    }),
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ data: [{ id: "model-a" }] }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
   });
-  assert.equal(updated.status, 200);
-  const updatedBody = await updated.json();
-  assert.equal(updatedBody.aiSetting.providers[0].apiKey, "");
-  assert.equal(updatedBody.aiSetting.providers[0].apiKeySet, true);
-  assert.equal(JSON.stringify(updatedBody).includes("sk-updated-secret"), false);
-  assert.equal(
-    sqlite.prepare("SELECT value FROM system_setting WHERE name = 'instance/settings/AI'").get().value.includes("sk-updated-secret"),
-    true,
-  );
+  try {
+    const updated = await request("/api/v1/instance/settings/AI", {
+      method: "PATCH",
+      ...asUser("admin", {
+        setting: {
+          name: "instance/settings/AI",
+          aiSetting: {
+            providers: [{
+              id: "provider-2",
+              title: "Updated provider",
+              type: 1,
+              endpoint: "https://api.example.com/v1",
+              apiKey: "sk-updated-secret",
+            }],
+          },
+        },
+      }),
+    });
+    assert.equal(updated.status, 200);
+    const updatedBody = await updated.json();
+    assert.equal(updatedBody.aiSetting.providers[0].apiKey, "");
+    assert.equal(updatedBody.aiSetting.providers[0].apiKeySet, true);
+    assert.equal(JSON.stringify(updatedBody).includes("sk-updated-secret"), false);
+    assert.equal(
+      sqlite.prepare("SELECT value FROM system_setting WHERE name = 'instance/settings/AI'").get().value.includes("sk-updated-secret"),
+      true,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
+
+test("AI provider updates preserve an unchanged key but require a new key when the connection changes", async () => {
+  sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
+    "instance/settings/AI",
+    JSON.stringify({
+      providers: [{
+        id: "provider-1",
+        title: "Original",
+        type: 1,
+        endpoint: "https://api.example.com/v1",
+        apiKey: "sk-original-secret",
+      }],
+    }),
+  );
+
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ data: [{ id: "model-a" }] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  try {
+    const unchanged = await request("/api/v1/instance/settings/AI", {
+      method: "PATCH",
+      ...asUser("admin", {
+        setting: {
+          name: "instance/settings/AI",
+          aiSetting: {
+            providers: [{
+              id: "provider-1",
+              title: "Renamed",
+              type: 1,
+              endpoint: "https://api.example.com/v1",
+              apiKey: "",
+            }],
+          },
+        },
+      }),
+    });
+    assert.equal(unchanged.status, 200);
+    assert.equal(calls, 0);
+    assert.equal(
+      sqlite.prepare("SELECT value FROM system_setting WHERE name = 'instance/settings/AI'").get().value.includes("sk-original-secret"),
+      true,
+    );
+
+    const changedWithoutKey = await request("/api/v1/instance/settings/AI", {
+      method: "PATCH",
+      ...asUser("admin", {
+        setting: {
+          name: "instance/settings/AI",
+          aiSetting: {
+            providers: [{
+              id: "provider-1",
+              title: "Renamed",
+              type: 1,
+              endpoint: "https://new-api.example.com/v1",
+              apiKey: "",
+            }],
+          },
+        },
+      }),
+    });
+    assert.equal(changedWithoutKey.status, 400);
+    assert.equal(
+      JSON.parse(sqlite.prepare("SELECT value FROM system_setting WHERE name = 'instance/settings/AI'").get().value).providers[0].endpoint,
+      "https://api.example.com/v1",
+    );
+
+    const changedWithKey = await request("/api/v1/instance/settings/AI", {
+      method: "PATCH",
+      ...asUser("admin", {
+        setting: {
+          name: "instance/settings/AI",
+          aiSetting: {
+            providers: [{
+              id: "provider-1",
+              title: "Renamed",
+              type: 1,
+              endpoint: "https://new-api.example.com/v1",
+              apiKey: "sk-new-secret",
+            }],
+          },
+        },
+      }),
+    });
+    assert.equal(changedWithKey.status, 200);
+    assert.equal(calls, 1);
+    assert.equal(
+      sqlite.prepare("SELECT value FROM system_setting WHERE name = 'instance/settings/AI'").get().value.includes("sk-new-secret"),
+      true,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 
 test("AI provider type catalog is available only to administrators and matches 26.11.3", async () => {
   const anonymous = await request("/api/v1/ai/providerTypes");
