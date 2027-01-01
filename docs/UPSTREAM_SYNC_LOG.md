@@ -32,7 +32,7 @@
 ### 2027-01-01 — AI Provider API key write-only security (PR #17 candidate)
 
 - AI instance settings now redact provider `apiKey` for administrators as well as ordinary users, while retaining `apiKeySet` and a safe `apiKeyHint`.
-- Applied the same redaction to direct GET, batch GET and PATCH responses.
+- Applied the same redaction to direct GET and PATCH responses; the existing batch handler also uses the same sanitizer, although its route is not exposed by the current API route contract.
 - Versioned the AI setting cache key and invalidate both legacy and new keys so a previously cached administrator response cannot continue exposing a secret after rollout.
 - Added Worker regressions for admin/user direct GET, batch GET, PATCH response redaction, and server-side secret persistence.
 - Pending CI; no schema migration or change to the existing Workers AI transcription route.
