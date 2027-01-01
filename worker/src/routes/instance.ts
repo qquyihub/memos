@@ -119,7 +119,7 @@ instanceRoutes.get("/upload-config", async (c) => {
 });
 
 // Batch get instance settings
-instanceRoutes.post("/settings\\:batchGet", authOptional, async (c) => {
+instanceRoutes.post("/settings:batchGet", authOptional, async (c) => {
   const currentUser = c.get("user");
   const isAdmin = currentUser?.role === "ADMIN";
   const body = await c.req.json<{ names?: string[] }>();
