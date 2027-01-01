@@ -430,7 +430,25 @@ instanceRoutes.patch("/settings/*", authRequired, async (c) => {
   const innerValue = (field && settingInput[field] !== undefined)
     ? settingInput[field]
     : (settingInput.value ?? {});
-  const valueStr = typeof innerValue === "string" ? innerValue : JSON.stringify(innerValue);
+  let valueStr = typeof innerValue === "string" ? innerValue : JSON.stringify(innerValue);
+  if (key === "AI") {
+    try {
+      const stored = await settingDB.getInstanceSetting(c.env.DB, "AI");
+      const prepared = prepareAISettingForWrite(innerValue, stored?.value);
+      for (const provider of prepared.providersToCheck) {
+        await listProviderModels(provider);
+      }
+      valueStr = JSON.stringify(prepared.value);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "AI provider settings are invalid.";
+      const status = message.includes("timed out") ? 504 :
+        message.includes("must") || message.includes("requires") || message.includes("unsupported") ||
+        message.includes("references") || message.includes("does not support") || message.includes("rejected its API key")
+          ? 400
+          : 502;
+      return c.json({ error: message }, status);
+    }
+  }
 
   await settingDB.setSystemSetting(c.env.DB, name, valueStr, settingInput.description);
   const settingCacheKeys =
