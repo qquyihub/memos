@@ -76,7 +76,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
           </Button>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={2}>
+      <DropdownMenuContent align={contextMenuPosition ? "start" : "end"} sideOffset={2}>
         {/* Edit actions (non-readonly, non-archived) */}
         {!readonly && !isArchived && (
           <>
