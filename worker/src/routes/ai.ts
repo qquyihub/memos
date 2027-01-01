@@ -56,7 +56,7 @@ const AI_MODEL_LIST_MAX_BYTES = 1_048_576;
 const AI_MODEL_LIST_MAX_ITEMS = 2_000;
 const AI_MODEL_LIST_MAX_PAGES = 20;
 
-type StoredAIProvider = {
+export type StoredAIProvider = {
   id?: string;
   title?: string;
   type?: number;
@@ -172,7 +172,7 @@ function extractProviderModels(provider: StoredAIProvider, payload: Record<strin
     : [];
 }
 
-async function listProviderModels(provider: StoredAIProvider): Promise<string[]> {
+export async function listProviderModels(provider: StoredAIProvider): Promise<string[]> {
   const endpoint = resolveAIProviderEndpoint(provider);
   const modelsURL = providerModelsURL(provider, endpoint);
   const headers = new Headers({ Accept: "application/json" });
