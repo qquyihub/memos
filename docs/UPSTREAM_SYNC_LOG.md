@@ -42,3 +42,12 @@
 - 已知差异、部署影响和回滚方法。
 
 不能只记录依赖版本升级；需要记录真正进入本项目的代码与行为变更。
+
+
+### 2027-01-01 — Account menu and Inbox navigation (PR #12 candidate)
+
+- Moved Inbox from the primary navigation list into the account dropdown, matching the 26.11.3 sidebar/account information architecture.
+- Kept unread notification count visible on the Inbox menu item and retained the existing Inbox route and notification source.
+- Existing account actions (profile, archived, language, theme, settings, sign out) remain available.
+- No API, D1, migration, RSS, or deployment changes.
+- Candidate implementation pending GitHub Actions and responsive browser verification.
