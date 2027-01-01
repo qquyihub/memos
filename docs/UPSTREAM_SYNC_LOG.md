@@ -34,7 +34,7 @@
 - AI instance settings now redact provider `apiKey` for administrators as well as ordinary users, while retaining `apiKeySet` and deriving a masked `apiKeyHint` from the stored key instead of trusting a persisted hint.
 - Applied the same redaction to direct GET and PATCH responses; the existing batch handler also uses the same sanitizer, although its route is not exposed by the current API route contract.
 - Versioned the AI setting cache key and invalidate both legacy and new keys so a previously cached administrator response cannot continue exposing a secret after rollout.
-- Added Worker regressions for admin/user direct GET, batch GET, PATCH response redaction, and server-side secret persistence.
+- Added Worker regressions for admin/user direct GET, PATCH response redaction, spoofed unmasked apiKeyHint prevention, and server-side secret persistence.
 - PR #17 merged after backend tests, frontend tests and production build succeeded; no schema migration or change to the existing Workers AI transcription route.
 
 ### 2027-01-01 — AI Provider type catalog API (PR #18 candidate)
