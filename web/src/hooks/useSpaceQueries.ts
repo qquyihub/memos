@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { spaceServiceClient } from "@/connect";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { userKeys } from "@/hooks/useUserQueries";
-import type { Space, SpaceInvitation, SpaceMember } from "@/types/space";
+import type { CreatedSpaceRssToken, Space, SpaceInvitation, SpaceMember, SpaceRssToken } from "@/types/space";
 
 const SPACE_LIST_STALE_TIME = 1000 * 60 * 5;
 
@@ -13,6 +13,7 @@ export const spaceKeys = {
   space: (viewerName: string, spaceName: string) => [...spaceKeys.all, "space", viewerName, spaceName] as const,
   members: (spaceName: string) => [...spaceKeys.all, "members", spaceName] as const,
   invitations: (spaceName: string) => [...spaceKeys.all, "invitations", spaceName] as const,
+  rssTokens: (spaceName: string) => [...spaceKeys.all, "rss-tokens", spaceName] as const,
   userInvitations: (viewerName: string) => [...spaceKeys.all, "user-invitations", viewerName] as const,
 };
 
@@ -62,6 +63,39 @@ export function useSpaceInvitations(spaceName: string | undefined, options?: { e
     },
     enabled: Boolean(spaceName) && (options?.enabled ?? true),
     staleTime: 1000 * 30,
+  });
+}
+
+export function useSpaceRssTokens(spaceName: string | undefined, options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: spaceKeys.rssTokens(spaceName ?? ""),
+    queryFn: async () => {
+      const data = await spaceServiceClient.listSpaceRssTokens({ parent: spaceName! });
+      return data.tokens as SpaceRssToken[];
+    },
+    enabled: Boolean(spaceName) && (options?.enabled ?? true),
+    staleTime: 1000 * 30,
+  });
+}
+
+export function useCreateSpaceRssToken(spaceName: string | undefined) {
+  const invalidate = useInvalidateSpaceQueries();
+  return useMutation({
+    mutationFn: async () => {
+      const data = await spaceServiceClient.createSpaceRssToken({ parent: spaceName! });
+      return data as CreatedSpaceRssToken;
+    },
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useDeleteSpaceRssToken(spaceName: string | undefined) {
+  const invalidate = useInvalidateSpaceQueries();
+  return useMutation({
+    mutationFn: async (tokenUid: string) => {
+      await spaceServiceClient.deleteSpaceRssToken({ parent: spaceName!, uid: tokenUid });
+    },
+    onSuccess: () => invalidate(),
   });
 }
 
