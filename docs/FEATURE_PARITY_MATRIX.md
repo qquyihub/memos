@@ -31,7 +31,7 @@
 | 反应 | 添加、删除、列表与 Emoji 选择 | worker/src/routes/memos.ts、MemoReactionListView | 已有基础 | P1 | 同一用户去重、状态刷新、键盘操作 |
 | 关联笔记 | Related Memo、Reference、Comment 关系 | worker/src/routes/memos.ts、worker/src/db/relation.ts | 已有基础 | P2 | 删除和权限、Snippet、循环引用 |
 | 可见性 | PRIVATE / PROTECTED / PUBLIC / SPACE | worker/src/routes/memos.ts、worker/src/db/memo.ts | 部分对齐 | P0 | 所有列表、详情、附件和分享均执行同一策略 |
-| Spaces | 单个 Space 一条共享时间线、成员角色和邀请 | worker/src/routes/spaces.ts、worker/src/db/space.ts、web/src/pages/Spaces.tsx | 部分对齐 | P0 | 跨成员读取、默认 Audience、成员角色 |
+| Spaces | 单个 Space 一条共享时间线、成员角色和邀请 | worker/src/routes/spaces.ts、worker/src/db/space.ts、web/src/pages/SpaceDetail.tsx | 部分对齐 | P0 | 已补充跨成员作者标识与时间倒序；仍需统一主导航/Sidebar、移除时间线与管理页混合结构，并完成成员权限/评论/附件验收 |
 | Space 排序 | 26.11.3 基线的统一 Space 选择 | 当前 Space 列表与切换逻辑 | 待评估 | P2 | 位置切换、长列表、键盘操作 |
 | 标签 | 提取、筛选、统计和导航 | web/src/components/TagTree.tsx、MemoFilters | 已有基础 | P1 | 计数范围、标签规则、大小写 |
 | AI 标签建议 | 草稿生成建议并偏好常用标签 | 当前只有基础编辑器建议与 Workers AI 转写路由 | 待开发 | P2 | 提供商、限流、空结果和失败提示 |
@@ -49,7 +49,7 @@
 | SSO | Identity Provider、登录回调、身份关联 | worker/src/routes/idp.ts、web/src/components/Settings/SSOSection.tsx | 已有基础 | P1 | 回调来源、redirect URI、身份冲突 |
 | Webhook | Memo 事件订阅及投递 | worker/src/webhook.ts、worker/src/db/webhook.ts | 已有基础 | P2 | 重试、签名、超时、204 响应 |
 | 主题与语言 | 明暗主题和多语言 | web/src/themes、web/src/locales | 已有基础 | P1 | 颜色 Token、语言覆盖、持久化 |
-| RSS | 个人、Explore、Space 公开与成员专属订阅 | worker/src/routes/rss.ts、worker/src/routes/space-rss.ts、web/src/pages/SpaceDetail.tsx、wrangler.toml | 项目扩展（代码已合并） | P1 | PR #5–#7 已合并；仍需生产部署与 D1 0005 migration 后完成真实 URL、XML、权限、缓存 smoke test |
+| RSS | 个人、Explore、Space 公开与成员专属订阅 | worker/src/routes/rss.ts、worker/src/routes/space-rss.ts、web/src/pages/SpaceDetail.tsx、wrangler.toml | 已验收 | P1 | 用户已确认 RSS 可正常使用；保留个人、Explore、Space 公开及成员专属 Feed，不在本阶段重复改动 |
 | SSE | 实时刷新 | worker/src/routes/sse.ts、useLiveMemoRefresh | 已有基础 | P2 | 事件去重、重连、刷新合并 |
 
 ## B. 26.12.0-rc.2 Preview 范围
