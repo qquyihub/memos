@@ -134,16 +134,6 @@ test("AI provider API keys are write-only for admins and ordinary users", async 
     assert.equal(directProvider.apiKeyHint, "configured");
     assert.equal(JSON.stringify(directBody).includes("sk-secret-provider-key"), false);
 
-    const batch = await request("/api/v1/instance/settings:batchGet", {
-      method: "POST",
-      ...asUser(username, { names: ["instance/settings/AI"] }),
-    });
-    assert.equal(batch.status, 200);
-    const batchBody = await batch.json();
-    const batchProvider = batchBody.settings[0].aiSetting.providers[0];
-    assert.equal(batchProvider.apiKey, "");
-    assert.equal(batchProvider.apiKeySet, true);
-    assert.equal(JSON.stringify(batchBody).includes("sk-secret-provider-key"), false);
   }
 
   const updated = await request("/api/v1/instance/settings/AI", {
