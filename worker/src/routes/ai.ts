@@ -282,8 +282,12 @@ aiRoutes.get("/ai/providers/:providerId/models", authRequired, async (c) => {
     return c.json({ models });
   } catch (error) {
     const message = error instanceof Error ? error.message : "AI provider model listing failed.";
-    const status = message.includes("timed out") ? 504 :
-      message.includes("endpoint") || message.includes("HTTPS") ? 400 : 502;
+    const invalidConfiguration =
+      message.includes("endpoint is required") ||
+      message.includes("endpoint must be") ||
+      message.includes("must be publicly reachable") ||
+      message.includes("HTTPS is required");
+    const status = message.includes("timed out") ? 504 : invalidConfiguration ? 400 : 502;
     return c.json({ error: message }, status);
   }
 });
