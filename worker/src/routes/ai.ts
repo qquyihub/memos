@@ -126,10 +126,11 @@ function resolveAIProviderEndpoint(provider: StoredAIProvider): URL {
 function providerModelsURL(provider: StoredAIProvider, endpoint: URL): URL {
   const type = Number(provider.type);
   const base = new URL(endpoint.toString());
+  const basePath = base.pathname.replace(/\/+$/, "");
   if (type === 3 || type === 8) {
-    base.pathname = base.pathname.replace(/\/v1$/i, "") + "/v1/models";
+    base.pathname = basePath.replace(/\/v1$/i, "") + "/v1/models";
   } else {
-    base.pathname = base.pathname + "/models";
+    base.pathname = basePath + "/models";
   }
   return base;
 }
