@@ -928,7 +928,8 @@
     "previous-month": "上个月",
     "next-month": "下个月",
     "today": "今天",
-    "all-memos": "全部备忘录"
+    "all-memos": "全部备忘录",
+    "more-memos": "还有 {{count}} 条"
   },
   "map": {
     "map": "地图"
