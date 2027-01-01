@@ -5,7 +5,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { memoKeys } from "@/hooks/useMemoQueries";
-import { userKeys } from "@/hooks/useUserQueries";
+import { useTagCounts, userKeys } from "@/hooks/useUserQueries";
+import { useSuggestTags } from "@/hooks/useAIQueries";
 import { handleError } from "@/lib/error";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
@@ -52,11 +53,14 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
   const { state, actions, dispatch } = useEditorContext();
   const { userGeneralSetting } = useAuth();
   const { profile, memoRelatedSetting } = useInstance();
+  const { data: tagCounts = {} } = useTagCounts(true);
+  const { mutateAsync: suggestTags, isPending: isSuggestingTags } = useSuggestTags();
   const [isAudioRecorderOpen, setIsAudioRecorderOpen] = useState(false);
   const [isTranscribingAudio, setIsTranscribingAudio] = useState(false);
 
   const memoName = memo?.name;
   const canTranscribe = Boolean((profile as any)?.aiFeatures?.transcription);
+  const canSuggestTags = Boolean((profile as any)?.aiFeatures?.tagSuggestions);
 
   // Get default visibility from user settings
   const defaultVisibility = userGeneralSetting?.memoVisibility ? convertVisibilityFromString(userGeneralSetting.memoVisibility) : undefined;
@@ -219,6 +223,44 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
     }
   };
 
+  const handleSuggestTags = useCallback(async () => {
+    if (!canSuggestTags || isSuggestingTags) return;
+    const editor = editorRef.current;
+    if (!editor) return;
+    const content = editor.getContent();
+    if (!content.trim()) {
+      toast.error(t("editor.suggest-tags-empty-content"));
+      return;
+    }
+
+    const candidateTags = Object.entries(tagCounts)
+      .sort((a, b) => Number(b[1]) - Number(a[1]))
+      .slice(0, 64)
+      .map(([tag]) => tag);
+
+    try {
+      const result = await suggestTags({ content, candidateTags });
+      const tags = result.tags.filter((tag): tag is string => typeof tag === "string" && tag.length > 0);
+      if (tags.length === 0) {
+        toast.error(t("editor.suggest-tags-no-results"));
+        return;
+      }
+      if (editor.getContent() !== content) {
+        toast.error(t("editor.suggest-tags-draft-changed"));
+        return;
+      }
+
+      const insertion = tags.map((tag) => "#" + tag).join(" ");
+      const prefix = content.trim().length === 0 ? "" : content.endsWith("\n") ? "" : "\n\n";
+      editor.setCursorPosition(content.length);
+      editor.insertText(insertion, prefix);
+      editor.scrollToCursor();
+      toast.success(t("editor.suggest-tags-added"));
+    } catch (error) {
+      toast.error(errorService.getErrorMessage(error) || t("editor.suggest-tags-error"));
+    }
+  }, [canSuggestTags, isSuggestingTags, suggestTags, tagCounts, t]);
+
   useKeyboard(editorRef, handleSave);
 
   async function handleSave() {
@@ -343,7 +385,7 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
         {/* Metadata and toolbar grouped together at bottom */}
         <div className="w-full flex flex-col gap-2">
           <EditorMetadata memoName={memoName} />
-          <EditorToolbar onSave={handleSave} onCancel={onCancel} memoName={memoName} onAudioRecorderClick={handleAudioRecorderClick} />
+          <EditorToolbar onSave={handleSave} onCancel={onCancel} memoName={memoName} onAudioRecorderClick={handleAudioRecorderClick} canSuggestTags={canSuggestTags} isSuggestingTags={isSuggestingTags} onSuggestTags={handleSuggestTags} />
         </div>
       </div>
     </>
