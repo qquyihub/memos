@@ -346,7 +346,7 @@ attachmentRoutes.get("/", authRequired, async (c) => {
 
   // The attachment library uses the same Space resource filter as memo lists.
   // Parse only a canonical Space name and bind its UID; never interpolate user input into SQL.
-  if (filter.includes("space")) {
+  if (/(?:^|&&)\s*space\b/.test(filter)) {
     const spaceMatch = filter.match(/(?:^|&&)\s*space\s*==\s*"spaces\/([A-Za-z0-9_-]+)"\s*(?=&&|$)/);
     if (!spaceMatch) return c.json({ error: "Invalid Space filter" }, 400);
     whereConditions.push(`EXISTS (
@@ -362,7 +362,7 @@ attachmentRoutes.get("/", authRequired, async (c) => {
 
   // Match the memo creator, not the attachment uploader. Keep unattached files
   // visible to their own uploader when the selected creator is that same user.
-  if (filter.includes("creator")) {
+  if (/(?:^|&&)\s*creator\b/.test(filter)) {
     const creatorMatch = filter.match(/(?:^|&&)\s*creator\s*==\s*("(?:\\.|[^"\\])*")\s*(?=&&|$)/);
     if (!creatorMatch) return c.json({ error: "Invalid creator filter" }, 400);
     let creatorResource = "";
