@@ -99,7 +99,7 @@
 - Memo editor reads the profile readiness flags rather than attempting to read admin-only AI settings, adds a Suggest tags toolbar action, and inserts suggestions only if the draft has not changed while generation was in progress.
 - AI settings UI now exposes text-generation provider and model selection.
 - Adds OpenAI and Gemini SuggestTags request tests, per-user rate-limit test and Profile redaction / readiness test.
-- Pending CI, D1 migration verification and browser QA. No production migration or deployment.
+- Backend typecheck/security regressions and frontend tests/build passed. Cloudflare Workers preview build failed and reported `Not deployed`, consistent with the recurring integration failure on previous PRs. D1 migration `0006` is included and exercised in tests but has not been applied to production. Browser QA remains open; no production deployment.
 
 ## 记录规则
 
