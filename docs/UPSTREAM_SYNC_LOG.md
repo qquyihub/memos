@@ -52,6 +52,14 @@
 - No API, D1, migration, or RSS changes.
 - GitHub Actions backend type/security checks, frontend tests and frontend build passed. Cloudflare Workers build/deployment check was still in progress at the latest observation; deployment is not claimed complete.
 
+### 2027-01-01 — Memo card context actions (PR #14 candidate)
+
+- Added right-click handling to Memo cards and reused the existing More action menu and handlers.
+- Native browser context menus are preserved for links, images, video/audio, interactive controls, editable content and selected text.
+- The context menu is anchored at the pointer through the existing Radix dropdown implementation, retaining the existing action visibility and permission checks.
+- Added helper tests for native-target preservation and ordinary card content.
+- Pending CI and desktop/mobile browser verification; no API, D1, RSS or storage changes.
+
 ### 2027-01-01 — Global Place context (PR #13 candidate)
 
 - Added a persisted Home / Explore / Space selection context at the application root. Direct Space routes synchronize the selected Space; Home and Explore routes reset their respective selection.
@@ -59,4 +67,5 @@
 - Map memo queries now append the selected Space filter while preserving optional creator filtering.
 - Attachment Library passes a Space filter to the Worker. The Worker accepts only a canonical `space == "spaces/{uid}"` filter, binds the UID as a SQL parameter, and retains the existing memo visibility and membership authorization predicate.
 - Added a Worker regression test covering Space placement, PUBLIC versus SPACE visibility, and malformed filter rejection; added frontend Place context state tests.
-- This candidate is not accepted until CI passes and browser tests verify switching, reload persistence, calendar, map and attachment behavior. No production D1 migration or manual deployment is performed.
+- Backend type/security checks passed, including Worker tests 41/41; frontend tests and production build passed. The Cloudflare Workers Build check failed without GitHub annotations or an actionable reason. This check has also failed on earlier merged PRs (#11 and #12), so it is tracked as a separate Cloudflare integration/deployment issue rather than treated as a code-test failure.
+- This candidate is not accepted until browser tests verify switching, reload persistence, calendar, map and attachment behavior. No production D1 migration or manual deployment is performed.

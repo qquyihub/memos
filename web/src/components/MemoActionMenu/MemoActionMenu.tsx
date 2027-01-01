@@ -28,7 +28,8 @@ import { useMemoActionHandlers } from "./hooks";
 import type { MemoActionMenuProps } from "./types";
 
 const MemoActionMenu = (props: MemoActionMenuProps) => {
-  const { memo, readonly } = props;
+  const { memo, readonly, contextMenuPosition, onContextMenuClose } = props;
+  const isContextMenuOpen = Boolean(contextMenuPosition);
   const t = useTranslate();
 
   // Dialog state
@@ -54,13 +55,28 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
   });
 
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      open={isContextMenuOpen ? true : undefined}
+      onOpenChange={(open) => {
+        if (!open && isContextMenuOpen) onContextMenuClose?.();
+      }}
+    >
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-4">
-          <MoreVerticalIcon className="text-muted-foreground" />
-        </Button>
+        {contextMenuPosition ? (
+          <button
+            type="button"
+            aria-hidden="true"
+            tabIndex={-1}
+            className="fixed z-0 h-px w-px opacity-0 pointer-events-none"
+            style={{ left: contextMenuPosition.x, top: contextMenuPosition.y }}
+          />
+        ) : (
+          <Button variant="ghost" size="icon" className="size-4">
+            <MoreVerticalIcon className="text-muted-foreground" />
+          </Button>
+        )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={2}>
+      <DropdownMenuContent align={contextMenuPosition ? "start" : "end"} sideOffset={2}>
         {/* Edit actions (non-readonly, non-archived) */}
         {!readonly && !isArchived && (
           <>
