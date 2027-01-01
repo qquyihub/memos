@@ -123,22 +123,33 @@ spaceRssApiRoutes.post("/:spaceUid/rss-tokens", authRequired, async (c) => {
     return c.json({ code: 5, message: "space not found", details: [] }, 404);
   }
 
-  const count = await c.env.DB.prepare(
-    "SELECT COUNT(*) AS count FROM space_rss_token WHERE space_id = ? AND user_id = ?"
-  ).bind(space.id, user.id).first<{ count: number }>();
-  if ((count?.count ?? 0) >= MAX_TOKENS_PER_MEMBER) {
-    return c.json({ code: 8, message: `at most ${MAX_TOKENS_PER_MEMBER} RSS tokens are allowed per Space member`, details: [] }, 429);
-  }
-
   const token = generateToken();
   const uid = crypto.randomUUID();
   const tokenHash = await hashToken(token);
+  // Keep the per-member limit inside the INSERT statement so concurrent
+  // requests cannot race past the configured cap.
   const row = await c.env.DB.prepare(
     `INSERT INTO space_rss_token (uid, space_id, user_id, token_hash)
-     VALUES (?, ?, ?, ?) RETURNING uid, created_ts`
-  ).bind(uid, space.id, user.id, tokenHash).first<{ uid: string; created_ts: number }>();
+     SELECT ?, ?, ?, ?
+     WHERE (SELECT COUNT(*) FROM space_rss_token WHERE space_id = ? AND user_id = ?) < ?
+     RETURNING uid, created_ts`
+  ).bind(
+    uid,
+    space.id,
+    user.id,
+    tokenHash,
+    space.id,
+    user.id,
+    MAX_TOKENS_PER_MEMBER,
+  ).first<{ uid: string; created_ts: number }>();
 
   if (!row) {
+    const count = await c.env.DB.prepare(
+      "SELECT COUNT(*) AS count FROM space_rss_token WHERE space_id = ? AND user_id = ?"
+    ).bind(space.id, user.id).first<{ count: number }>();
+    if ((count?.count ?? 0) >= MAX_TOKENS_PER_MEMBER) {
+      return c.json({ code: 8, message: `at most ${MAX_TOKENS_PER_MEMBER} RSS tokens are allowed per Space member`, details: [] }, 429);
+    }
     return c.json({ code: 13, message: "failed to create RSS token", details: [] }, 500);
   }
 
