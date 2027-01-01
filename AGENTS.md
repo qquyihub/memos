@@ -25,6 +25,7 @@
 - 前端：React + Vite；当前项目有自己的 REST 客户端和兼容层。
 - 部署：保留 Wrangler、GitHub Actions 和现有 cf:setup / cf:init / cf:deploy 流程。
 - 项目特色：保留个人 RSS、Explore RSS、SSE，以及本项目已有的 Cloudflare 配置能力。
+- RSS 兼容契约：固定保留 `GET /u/:username/rss.xml` 与 `GET /explore/rss.xml`，不改地址、不增加登录要求；输出最新 50 条公开且正常状态的非评论 Memo，按创建时间倒序；保留 RSS 2.0 / Atom self link、XML 转义和 600 秒公开缓存。任何前端/导航重构都不得破坏第三方订阅链接。
 
 禁止未经明确设计和迁移方案就：
 
@@ -90,7 +91,7 @@
 - D1 查询必须使用参数绑定；动态排序字段、过滤字段必须使用白名单。
 - 新增过滤功能必须经过安全编译，不允许把用户提供的 SQL 片段拼接进查询。
 - API 的 HTTP 状态、错误码、错误体和字段命名应在适配层统一。
-- 公开 RSS 必须过滤私有、受保护、空间内容和归档内容；输出 XML 必须进行转义。
+- 公开 RSS 必须过滤私有、受保护、空间内容和归档内容；输出 XML 必须进行转义。个人和 Explore RSS 都必须显式按 `created_ts desc` 排序，不能让置顶状态改变发布时间顺序；修改 RSS 路由时必须保留端点和回归测试。
 - URL 抓取、链接预览、Webhook、AI Provider 请求必须考虑 SSRF、重定向、超时、响应体大小和私网地址。
 - 附件必须校验归属、可见性、MIME、尺寸、文件名、Range 请求和删除权限。
 - 不要假设 D1 等同于任意 SQLite / PostgreSQL：提交前验证 D1 SQL 语法、索引和运行约束。

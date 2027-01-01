@@ -65,6 +65,7 @@ rssRoutes.get("/:username/rss.xml", async (c) => {
     excludeComments: true,
     pageSize: 50,
     offset: 0,
+    orderBy: "created_ts desc",
   });
 
   const baseUrl = new URL(c.req.url).origin;

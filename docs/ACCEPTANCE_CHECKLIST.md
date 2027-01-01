@@ -89,8 +89,12 @@
 - [ ] 分页排序在相同时间戳下保持稳定。
 - [ ] 错误码、HTTP status 和错误结构一致。
 - [ ] D1 索引与查询计划已检查。
-- [ ] RSS 只包含公开正常状态 Memo。
-- [ ] RSS XML 转义和排序正确。
+- [ ] `GET /u/:username/rss.xml` 个人订阅地址保持兼容，匿名可访问。
+- [ ] `GET /explore/rss.xml` Explore 订阅地址保持兼容，匿名可访问。
+- [ ] 两个 Feed 都只包含最新 50 条公开、正常状态、非评论 Memo，不包含 PRIVATE / PROTECTED / SPACE / ARCHIVED。
+- [ ] 两个 Feed 都按创建时间倒序，置顶状态不改变订阅顺序。
+- [ ] RSS XML / Atom self link 正确转义与输出，Content-Type 正确，公开缓存为 600 秒。
+- [ ] RSS 路由拥有自动化回归测试，页面和导航重构不得破坏第三方订阅地址。
 - [ ] SSE 重连、重复事件和刷新合并正确。
 
 ## 7. 离线与同步（Preview）

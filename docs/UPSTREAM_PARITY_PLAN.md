@@ -26,7 +26,7 @@
 - R2、S3 兼容存储、WebDAV；
 - Workers AI 转写；
 - 可选 KV；
-- RSS / Explore RSS；
+- RSS / Explore RSS（固定兼容地址：`/u/:username/rss.xml`、`/explore/rss.xml`；无登录、公开正常 Memo、最新 50 条、创建时间倒序、600 秒缓存）；
 - SSE 实时刷新；
 - Wrangler 自动创建资源、迁移和部署脚本。
 
@@ -133,7 +133,7 @@
 5. **迁移不可破坏**：已有 D1 migrations 不得改写；新增 schema 只追加迁移。
 6. **功能可验收**：每项功能要有页面、API、数据、安全和测试证据。
 7. **Cloudflare 优先**：新功能先评估 Workers、D1、R2、KV、Workers AI；必要时提供可选绑定或兼容服务。
-8. **保留项目特色**：RSS、WebDAV、S3、上传策略和部署脚本不得因上游同步而丢失。
+8. **保留项目特色**：RSS、WebDAV、S3、上传策略和部署脚本不得因上游同步而丢失。RSS 地址属于公开兼容接口，禁止改名或移除；必须持续验证个人与 Explore 两个 Feed 的范围、排序、XML 转义、Atom self link 和缓存行为。
 
 ## 5. 分阶段实施路线
 
