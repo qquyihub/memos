@@ -247,12 +247,12 @@ test("AI provider model listing rejects private endpoints and never follows prov
   try {
     const local = await request("/api/v1/ai/providers/local/models", asUser("admin"));
     assert.equal(local.status, 400);
-    assert.match((await local.json()).error, /private network/);
+    assert.match((await local.json()).message, /private network/);
     assert.equal(calls, 0);
 
     const redirected = await request("/api/v1/ai/providers/redirect/models", asUser("admin"));
     assert.equal(redirected.status, 502);
-    assert.match((await redirected.json()).error, /redirected/);
+    assert.match((await redirected.json()).message, /redirected/);
     assert.equal(calls, 1);
   } finally {
     globalThis.fetch = originalFetch;
@@ -317,11 +317,11 @@ test("AI provider model listing rejects unknown types and missing required keys"
   try {
     const unknown = await request("/api/v1/ai/providers/unknown/models", asUser("admin"));
     assert.equal(unknown.status, 400);
-    assert.match((await unknown.json()).error, /Unsupported/);
+    assert.match((await unknown.json()).message, /Unsupported/);
 
     const missingKey = await request("/api/v1/ai/providers/missing-key/models", asUser("admin"));
     assert.equal(missingKey.status, 400);
-    assert.match((await missingKey.json()).error, /requires an API key/);
+    assert.match((await missingKey.json()).message, /requires an API key/);
     assert.equal(calls, 0);
   } finally {
     globalThis.fetch = originalFetch;
