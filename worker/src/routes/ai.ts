@@ -87,7 +87,8 @@ function resolveAIProviderEndpoint(provider: StoredAIProvider): URL {
     5: "https://openrouter.ai/api/v1",
     6: "http://localhost:11434/v1",
   };
-  const rawEndpoint = (provider.endpoint || defaults[Number(provider.type)] || "").trim();
+  const customEndpoint = typeof provider.endpoint === "string" ? provider.endpoint : "";
+  const rawEndpoint = (customEndpoint || defaults[Number(provider.type)] || "").trim();
   if (!rawEndpoint) {
     throw new Error("Provider endpoint is required.");
   }
@@ -175,14 +176,15 @@ async function listProviderModels(provider: StoredAIProvider): Promise<string[]>
   const endpoint = resolveAIProviderEndpoint(provider);
   const modelsURL = providerModelsURL(provider, endpoint);
   const headers = new Headers({ Accept: "application/json" });
-  if (provider.apiKey) {
+  const apiKey = typeof provider.apiKey === "string" ? provider.apiKey : "";
+  if (apiKey) {
     if (Number(provider.type) === 2) {
-      headers.set("x-goog-api-key", provider.apiKey);
+      headers.set("x-goog-api-key", apiKey);
     } else if (Number(provider.type) === 3 || Number(provider.type) === 8) {
-      headers.set("x-api-key", provider.apiKey);
+      headers.set("x-api-key", apiKey);
       headers.set("anthropic-version", "2023-06-01");
     } else {
-      headers.set("Authorization", \`Bearer \${provider.apiKey}\`);
+      headers.set("Authorization", "Bearer " + apiKey);
     }
   }
 
@@ -265,6 +267,14 @@ aiRoutes.get("/ai/providers/:providerId/models", authRequired, async (c) => {
   const provider = providers.find((item) => item && item.id === providerId);
   if (!provider) {
     return c.json({ error: "AI provider not found." }, 404);
+  }
+  const providerType = Number(provider.type);
+  if (!Number.isInteger(providerType) || providerType < 1 || providerType > 8) {
+    return c.json({ error: "Unsupported AI provider type." }, 400);
+  }
+  const providerKey = typeof provider.apiKey === "string" ? provider.apiKey : "";
+  if (providerType >= 1 && providerType <= 5 && !providerKey) {
+    return c.json({ error: "This AI provider requires an API key." }, 400);
   }
 
   try {
