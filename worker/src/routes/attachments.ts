@@ -344,6 +344,22 @@ attachmentRoutes.get("/", authRequired, async (c) => {
     whereConditions.push("attachment.memo_id IS NULL");
   }
 
+  // The attachment library uses the same Space resource filter as memo lists.
+  // Parse only a canonical Space name and bind its UID; never interpolate user input into SQL.
+  if (filter.includes("space")) {
+    const spaceMatch = filter.match(/(?:^|&&)\\s*space\\s*==\\s*"spaces\\/([A-Za-z0-9_-]+)"\\s*(?=&&|$)/);
+    if (!spaceMatch) return c.json({ error: "Invalid Space filter" }, 400);
+    whereConditions.push(`EXISTS (
+      SELECT 1
+      FROM memo scoped_memo
+      JOIN space scoped_space ON scoped_space.id = scoped_memo.space_id
+      WHERE scoped_memo.id = attachment.memo_id
+        AND scoped_memo.row_status = 'NORMAL'
+        AND scoped_space.uid = ?
+    )`);
+    params.push(spaceMatch[1]);
+  }
+
   const whereClause = `WHERE ${whereConditions.join(" AND ")}`;
 
   const countResult = await c.env.DB.prepare(
