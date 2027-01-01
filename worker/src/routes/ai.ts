@@ -295,7 +295,7 @@ aiRoutes.get("/ai/providers/:providerId/models", authRequired, async (c) => {
   }
 });
 
-aiRoutes.post("/ai\\:transcribe", authRequired, async (c) => {
+export const transcribeAudioHandler = async (c: any) => {
   const contentType = c.req.header("content-type") || "";
   let audioData: ArrayBuffer;
   let filename = "audio";
@@ -460,4 +460,6 @@ aiRoutes.post("/ai\\:transcribe", authRequired, async (c) => {
     text = typeof payload.text === "string" ? payload.text : "";
   }
   return c.json({ text });
-});
+};
+
+aiRoutes.post("/ai\\:transcribe", authRequired, transcribeAudioHandler);
