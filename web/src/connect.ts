@@ -646,8 +646,8 @@ export const aiServiceClient = {
     return { models: data.models || [] };
   },
 
-  async suggestTags(req: { content: string; candidateTags?: string[] }) {
-    const data = await apiRequest<any>("POST", "/api/v1/ai:suggestTags", req);
+  async suggestTags(req: { content: string; candidateTags?: string[] }, options?: { signal?: AbortSignal }) {
+    const data = await apiRequest<any>("POST", "/api/v1/ai:suggestTags", req, options);
     return { tags: Array.isArray(data.tags) ? data.tags : [] };
   },
 
@@ -655,7 +655,7 @@ export const aiServiceClient = {
     return { text: "" };
   },
 
-  async transcribe(req: any) {
+  async transcribe(req: any, options?: { signal?: AbortSignal }) {
     const audio = req.audio;
     if (!audio) return { text: "" };
 
@@ -667,7 +667,7 @@ export const aiServiceClient = {
     if (audio.contentType) body.audio.contentType = audio.contentType;
     if (req.language) body.language = req.language;
 
-    const data = await apiRequest<any>("POST", "/api/v1/ai:transcribe", body);
+    const data = await apiRequest<any>("POST", "/api/v1/ai:transcribe", body, options);
     return { text: data.text || "" };
   },
 };
