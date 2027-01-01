@@ -27,6 +27,7 @@ const TagSuggestionsPlayground = ({ open, onOpenChange, source, unsaved }: Props
   useEffect(() => {
     if (open) return;
     request.current?.abort();
+    setResult((current) => current?.status === "pending" ? undefined : current);
   }, [open]);
 
   useEffect(() => () => request.current?.abort(), []);
