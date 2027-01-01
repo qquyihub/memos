@@ -10,8 +10,8 @@ describe("place switcher route selection", () => {
     expect(getActiveSpaceUid("/spaces")).toBeUndefined();
   });
 
-  it("does not treat nested management routes as the timeline route", () => {
-    expect(getActiveSpaceUid("/spaces/space-123/settings")).toBeUndefined();
+  it("keeps the Space selected on nested management routes", () => {
+    expect(getActiveSpaceUid("/spaces/space-123/settings")).toBe("space-123");
   });
 
   it("does not select a Space on global pages", () => {

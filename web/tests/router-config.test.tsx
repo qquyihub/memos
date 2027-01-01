@@ -58,7 +58,7 @@ describe("router configuration", () => {
   });
 
   it("wraps authenticated-only pages in RequireAuthRoute", () => {
-    for (const path of [ROUTES.HOME, ROUTES.ARCHIVED, ROUTES.ATTACHMENTS, ROUTES.INBOX, ROUTES.SETTING]) {
+    for (const path of [ROUTES.HOME, ROUTES.ARCHIVED, ROUTES.ATTACHMENTS, ROUTES.INBOX, ROUTES.SETTING, `${ROUTES.SPACES}/:spaceUid`, `${ROUTES.SPACES}/:spaceUid/settings`]) {
       expect(hasAncestorOfType(routeConfig, path, RequireAuthRoute)).toBe(true);
     }
   });
@@ -67,6 +67,14 @@ describe("router configuration", () => {
     for (const path of [ROUTES.EXPLORE, "memos/:uid", "memos/shares/:token", "u/:username"]) {
       expect(hasAncestorOfType(routeConfig, path, RequireAuthRoute)).toBe(false);
     }
+  });
+
+  it("separates the authenticated Space timeline and management routes", () => {
+    const timeline = findByPath(routeConfig, `${ROUTES.SPACES}/:spaceUid`);
+    const settings = findByPath(routeConfig, `${ROUTES.SPACES}/:spaceUid/settings`);
+    expect(timeline).toBeTruthy();
+    expect(settings).toBeTruthy();
+    expect(elementType(timeline)).not.toBe(elementType(settings));
   });
 
   it("exposes an accessible /auth/callback route definition", () => {

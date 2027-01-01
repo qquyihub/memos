@@ -19,6 +19,7 @@ export interface FilteredMemoStats {
 export interface UseFilteredMemoStatsOptions {
   userName?: string;
   context?: MemoExplorerContext;
+  spaceName?: string;
 }
 
 const toDateString = (date: Date) => dayjs(date).format("YYYY-MM-DD");
@@ -29,7 +30,7 @@ const memoTimestampForBasis = (memo: Memo, basis: MemoTimeBasis): Date | undefin
 };
 
 export const useFilteredMemoStats = (options: UseFilteredMemoStatsOptions = {}): FilteredMemoStats => {
-  const { userName, context } = options;
+  const { userName, context, spaceName } = options;
   const currentUser = useCurrentUser();
   const { timeBasis } = useView();
 
@@ -41,7 +42,11 @@ export const useFilteredMemoStats = (options: UseFilteredMemoStatsOptions = {}):
   // memos are always excluded regardless of backend version.
   // other contexts: fetch with default params for the fallback memo-based path.
   const exploreVisibilityFilter = currentUser != null ? 'visibility in ["PUBLIC", "PROTECTED"]' : 'visibility in ["PUBLIC"]';
-  const memoQueryParams = context === "explore" ? { filter: exploreVisibilityFilter, pageSize: 1000 } : {};
+  const memoQueryParams = context === "explore"
+    ? { filter: exploreVisibilityFilter, pageSize: 1000 }
+    : context === "space" && spaceName
+      ? { filter: `space == ${JSON.stringify(spaceName)}`, pageSize: 1000 }
+      : {};
   const { data: memosResponse, isLoading: isLoadingMemos } = useMemos(memoQueryParams);
 
   const data = useMemo(() => {
@@ -104,7 +109,7 @@ export const useFilteredMemoStats = (options: UseFilteredMemoStatsOptions = {}):
     }
 
     return { statistics: { activityStats, timeBasis }, tags: tagCount, loading };
-  }, [context, userName, userStats, memosResponse, isLoadingUserStats, isLoadingMemos, timeBasis]);
+  }, [context, userName, spaceName, userStats, memosResponse, isLoadingUserStats, isLoadingMemos, timeBasis]);
 
   return data;
 };

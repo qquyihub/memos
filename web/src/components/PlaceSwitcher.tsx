@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function getActiveSpaceUid(pathname: string): string | undefined {
-  return matchPath("/spaces/:spaceUid", pathname)?.params.spaceUid;
+  return matchPath({ path: "/spaces/:spaceUid", end: false }, pathname)?.params.spaceUid;
 }
 
 const getSpaceUid = (space: Space) => space.name.split("/").pop() || "";

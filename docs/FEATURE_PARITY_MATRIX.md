@@ -1,6 +1,6 @@
 # 官方功能对齐矩阵
 
-- 盘点日期：2027-01-01（已核查 PR #4–#9 合并后的 main）
+- 盘点日期：2027-01-01（已核查 PR #4–#10 合并后的 main）
 - 稳定目标：usememos/memos 26.11.3
 - Preview 参考：26.12.0-rc.2
 - 本文件记录当前分支检查结果；“已有基础”不等于已通过官方行为验收。
@@ -20,7 +20,7 @@
 
 | 模块 | 官方目标行为 | 本仓库当前证据 | 状态 | 优先级 | 验收重点 |
 |---|---|---|---|---|---|
-| 主导航 | 统一侧栏、位置切换、账户入口 | web/src/components/Navigation.tsx、NavigationDrawer.tsx、PlaceSwitcher.tsx | 部分对齐 | P1 | 已加入 Home / Explore / Space 位置菜单；跨页面保留 Space scope、账户入口整合和完整响应式验收仍待完成 |
+| 主导航 | 统一侧栏、位置切换、账户入口 | web/src/components/Navigation.tsx、NavigationDrawer.tsx、PlaceSwitcher.tsx | 部分对齐 | P1 | 已加入 Home / Explore / Space 位置菜单，Space 时间线与管理页共享布局；账户入口整合和完整响应式验收仍待完成 |
 | Home 时间线 | 按用户范围加载 Memo、置顶与过滤 | web/src/pages/Home.tsx、PagedMemoList | 已有基础 | P1 | 排序、分页、筛选、空状态 |
 | Explore | 公开内容时间线 | web/src/pages/Explore.tsx、公开 Memo API | 已有基础 | P1 | 公开范围、作者、稳定排序 |
 | 笔记编辑器 | 草稿、自动保存、快捷键、Slash、Audience、附件 | web/src/components/MemoEditor | 部分对齐 | P1 | 编辑状态、草稿恢复、键盘、附件顺序 |
@@ -31,7 +31,7 @@
 | 反应 | 添加、删除、列表与 Emoji 选择 | worker/src/routes/memos.ts、MemoReactionListView | 已有基础 | P1 | 同一用户去重、状态刷新、键盘操作 |
 | 关联笔记 | Related Memo、Reference、Comment 关系 | worker/src/routes/memos.ts、worker/src/db/relation.ts | 已有基础 | P2 | 删除和权限、Snippet、循环引用 |
 | 可见性 | PRIVATE / PROTECTED / PUBLIC / SPACE | worker/src/routes/memos.ts、worker/src/db/memo.ts | 部分对齐 | P0 | 所有列表、详情、附件和分享均执行同一策略 |
-| Spaces | 单个 Space 一条共享时间线、成员角色和邀请 | worker/src/routes/spaces.ts、worker/src/db/space.ts、web/src/pages/SpaceDetail.tsx | 部分对齐 | P0 | 已补充跨成员作者标识与时间倒序；仍需统一主导航/Sidebar、移除时间线与管理页混合结构，并完成成员权限/评论/附件验收 |
+| Spaces | 单个 Space 一条共享时间线、成员角色和邀请 | worker/src/routes/spaces.ts、worker/src/db/space.ts、web/src/pages/SpaceTimeline.tsx、web/src/pages/SpaceDetail.tsx | 部分对齐 | P0 | 已拆分共享时间线与管理页并接入 MainLayout；仍需验证真实多成员数据、成员权限/评论/附件及视觉响应式行为 |
 | Space 排序 | 26.11.3 基线的统一 Space 选择 | 当前 Space 列表与切换逻辑 | 待评估 | P2 | 位置切换、长列表、键盘操作 |
 | 标签 | 提取、筛选、统计和导航 | web/src/components/TagTree.tsx、MemoFilters | 已有基础 | P1 | 计数范围、标签规则、大小写 |
 | AI 标签建议 | 草稿生成建议并偏好常用标签 | 当前只有基础编辑器建议与 Workers AI 转写路由 | 待开发 | P2 | 提供商、限流、空结果和失败提示 |
@@ -112,3 +112,12 @@
 - **PR #7 — merged:** added the exact `/spaces/*/rss.xml` Worker-first static routing rule and a regression test, without routing all Space pages away from the SPA. The Cloudflare preview deployment reported **Failed / Not deployed**; merge status is not evidence of production deployment.
 
 **RSS status update (2027-01-01):** the user has since confirmed that personal, Explore, Space public, and member-specific feeds are working in the active environment. Keep all existing endpoints and token/cache guarantees; repeat the feed smoke tests only when RSS code or the deployment environment changes. Space shared-timeline visual/interaction parity remains open.
+
+
+### 2027-01-01 — Space timeline / management separation (PR #11 candidate)
+
+- `/spaces/:spaceUid` is now the dedicated shared timeline route inside `MainLayout`.
+- `/spaces/:spaceUid/settings` is the management route; member roles, invitations, Space metadata, and existing public/member RSS controls remain there.
+- Space timeline uses the shared `space == spaces/{uid}` filter, chronological order, creator display, and the existing inline editor default placement.
+- Space explorer context suppresses Home-only statistics, shortcuts, and tags; any stats query is constrained to the current Space.
+- Route and place-switcher regression tests cover nested settings paths. This increment is not yet accepted until CI and browser checks pass.
