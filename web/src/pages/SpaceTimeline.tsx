@@ -4,7 +4,6 @@ import Empty from "@/components/Empty";
 import MemoView from "@/components/MemoView/MemoView";
 import PagedMemoList from "@/components/PagedMemoList";
 import SpaceIcon from "@/components/SpaceIcon";
-import { Button } from "@/components/ui/button";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useSpace } from "@/hooks/useSpaceQueries";
 import { useTranslate } from "@/utils/i18n";
