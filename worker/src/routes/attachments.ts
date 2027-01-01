@@ -360,6 +360,35 @@ attachmentRoutes.get("/", authRequired, async (c) => {
     params.push(spaceMatch[1]);
   }
 
+  // Match the memo creator, not the attachment uploader. Keep unattached files
+  // visible to their own uploader when the selected creator is that same user.
+  if (filter.includes("creator")) {
+    const creatorMatch = filter.match(/(?:^|&&)\\s*creator\\s*==\\s*("(?:\\\\.|[^"\\\\])*")\\s*(?=&&|$)/);
+    if (!creatorMatch) return c.json({ error: "Invalid creator filter" }, 400);
+    let creatorResource = "";
+    try {
+      creatorResource = JSON.parse(creatorMatch[1]);
+    } catch {
+      return c.json({ error: "Invalid creator filter" }, 400);
+    }
+    if (typeof creatorResource !== "string" || !creatorResource.startsWith("users/") || !creatorResource.slice("users/".length) || creatorResource.slice("users/".length).includes("/")) {
+      return c.json({ error: "Invalid creator filter" }, 400);
+    }
+    const username = creatorResource.slice("users/".length);
+    whereConditions.push(`(
+      (attachment.memo_id IS NULL AND attachment.creator_id = (SELECT id FROM user WHERE username = ?))
+      OR EXISTS (
+        SELECT 1
+        FROM memo scoped_memo
+        JOIN user scoped_creator ON scoped_creator.id = scoped_memo.creator_id
+        WHERE scoped_memo.id = attachment.memo_id
+          AND scoped_memo.row_status = 'NORMAL'
+          AND scoped_creator.username = ?
+      )
+    )`);
+    params.push(username, username);
+  }
+
   const whereClause = `WHERE ${whereConditions.join(" AND ")}`;
 
   const countResult = await c.env.DB.prepare(
