@@ -15,7 +15,7 @@ let objects;
 // Cloudflare credentials, a remote database, or an R2 bucket.
 beforeEach(async () => {
   sqlite = new DatabaseSync(":memory:");
-  for (const name of ["0001_initial.sql", "0002_webhooks.sql", "0003_performance_indexes.sql", "0004_spaces.sql"]) {
+  for (const name of ["0001_initial.sql", "0002_webhooks.sql", "0003_performance_indexes.sql", "0004_spaces.sql", "0005_space_rss_tokens.sql"]) {
     sqlite.exec(readFileSync(new URL(`../../migrations/${name}`, import.meta.url), "utf8"));
   }
 
@@ -400,4 +400,122 @@ test("Explore RSS keeps its stable URL, latest-first order, XML escaping and pub
   assert.match(titles[1], /Old pinned public memo/);
   assert.ok(!xml.includes("protected fixture"));
   assert.ok(!xml.includes("private fixture"));
+});
+
+
+test("public Space RSS exposes only public, normal, non-comment memos for that Space", async () => {
+  sqlite.exec(`
+    INSERT INTO space (id, uid, title, description) VALUES (1, 'team', 'Private Team Name', 'Do not expose this description');
+    INSERT INTO space_member (space_id, user_id, status, role)
+      VALUES (1, 2, 'ACTIVE', 'USER'), (1, 3, 'ACTIVE', 'USER');
+    INSERT INTO memo (id, uid, creator_id, content, visibility, created_ts, updated_ts, pinned, space_id, payload, row_status)
+      VALUES
+      (4, 'space-public-old', 2, 'Older pinned public memo', 'PUBLIC', 200, 200, 1, 1, '{}', 'NORMAL'),
+      (5, 'space-public-new', 3, 'Newest public & <safe>', 'PUBLIC', 300, 300, 0, 1, '{}', 'NORMAL'),
+      (6, 'space-protected', 2, 'Protected member memo', 'PROTECTED', 400, 400, 0, 1, '{}', 'NORMAL'),
+      (7, 'space-audience', 3, 'Space-only member memo', 'SPACE', 500, 500, 0, 1, '{}', 'NORMAL'),
+      (8, 'space-private-alice', 2, 'Alice private memo', 'PRIVATE', 600, 600, 0, 1, '{}', 'NORMAL'),
+      (9, 'space-private-bob', 3, 'Bob private memo', 'PRIVATE', 700, 700, 0, 1, '{}', 'NORMAL'),
+      (10, 'space-comment', 2, 'Public comment must be excluded', 'PUBLIC', 800, 800, 0, 1, '{"parent":"space-public-new"}', 'NORMAL'),
+      (11, 'space-archived', 2, 'Archived public memo', 'PUBLIC', 900, 900, 0, 1, '{}', 'ARCHIVED'),
+      (12, 'other-space-public', 2, 'Memo from another Space', 'PUBLIC', 1000, 1000, 0, NULL, '{}', 'NORMAL');
+  `);
+
+  const response = await request("/spaces/team/rss.xml");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Cache-Control"), "public, max-age=600");
+  assert.equal(response.headers.get("Referrer-Policy"), "no-referrer");
+  const xml = await response.text();
+  assert.match(xml, /Newest public &amp; &lt;safe&gt;/);
+  assert.ok(xml.includes("Older pinned public memo"));
+  assert.ok(!xml.includes("Private Team Name"));
+  assert.ok(!xml.includes("Protected member memo"));
+  assert.ok(!xml.includes("Space-only member memo"));
+  assert.ok(!xml.includes("Alice private memo"));
+  assert.ok(!xml.includes("Bob private memo"));
+  assert.ok(!xml.includes("Public comment must be excluded"));
+  assert.ok(!xml.includes("Archived public memo"));
+  assert.ok(!xml.includes("Memo from another Space"));
+  assert.ok(xml.indexOf("Newest public") < xml.indexOf("Older pinned"));
+});
+
+test("member Space RSS uses the token owner's current read permissions and can be revoked", async () => {
+  sqlite.exec(`
+    INSERT INTO space (id, uid, title) VALUES (1, 'team', 'Team');
+    INSERT INTO space_member (space_id, user_id, status, role) VALUES (1, 2, 'ACTIVE', 'USER');
+    INSERT INTO memo (id, uid, creator_id, content, visibility, created_ts, updated_ts, space_id, payload)
+      VALUES
+      (4, 'rss-public', 3, 'Public memo', 'PUBLIC', 100, 100, 1, '{}'),
+      (5, 'rss-protected', 3, 'Protected memo', 'PROTECTED', 200, 200, 1, '{}'),
+      (6, 'rss-space', 3, 'Space audience memo', 'SPACE', 300, 300, 1, '{}'),
+      (7, 'rss-own-private', 2, 'Alice private memo', 'PRIVATE', 400, 400, 1, '{}'),
+      (8, 'rss-other-private', 3, 'Bob private memo', 'PRIVATE', 500, 500, 1, '{}');
+  `);
+
+  const created = await request("/api/v1/spaces/team/rss-tokens", {
+    method: "POST",
+    ...asUser("alice", {}),
+  });
+  assert.equal(created.status, 201);
+  const issued = await created.json();
+  assert.match(issued.secret, /^srss_[a-f0-9]{64}$/);
+  assert.match(issued.feedUrl, /\/spaces\/team\/rss\.xml\?token=srss_/);
+  const saved = sqlite.prepare("SELECT token_hash FROM space_rss_token WHERE uid=?").get(issued.token);
+  assert.match(saved.token_hash, /^[a-f0-9]{64}$/);
+  assert.notEqual(saved.token_hash, issued.secret);
+
+  const listed = await request("/api/v1/spaces/team/rss-tokens", asUser("alice"));
+  const listedBody = await listed.json();
+  assert.equal(listed.status, 200);
+  assert.equal(listedBody.tokens.length, 1);
+  assert.equal(listedBody.tokens[0].uid, issued.token);
+  assert.equal(JSON.stringify(listedBody).includes(issued.secret), false);
+
+  const feed = await request(`/spaces/team/rss.xml?token=${issued.secret}`);
+  assert.equal(feed.status, 200);
+  assert.equal(feed.headers.get("Cache-Control"), "private, no-store, max-age=0");
+  const xml = await feed.text();
+  assert.ok(xml.includes("Public memo"));
+  assert.ok(xml.includes("Protected memo"));
+  assert.ok(xml.includes("Space audience memo"));
+  assert.ok(xml.includes("Alice private memo"));
+  assert.ok(!xml.includes("Bob private memo"));
+
+  const revoked = await request(`/api/v1/spaces/team/rss-tokens/${issued.token}`, {
+    method: "DELETE",
+    ...asUser("alice", {}),
+  });
+  assert.equal(revoked.status, 200);
+  assert.equal((await request(`/spaces/team/rss.xml?token=${issued.secret}`)).status, 404);
+});
+
+test("member Space RSS tokens stop working immediately when their owner leaves the Space", async () => {
+  sqlite.exec(`
+    INSERT INTO space (id, uid, title) VALUES (1, 'team', 'Team');
+    INSERT INTO space_member (space_id, user_id, status, role) VALUES (1, 2, 'ACTIVE', 'USER');
+    INSERT INTO memo (id, uid, creator_id, content, visibility, space_id)
+      VALUES (4, 'rss-space-private', 2, 'Member-only memo', 'SPACE', 1);
+  `);
+
+  const created = await request("/api/v1/spaces/team/rss-tokens", {
+    method: "POST",
+    ...asUser("alice", {}),
+  });
+  const issued = await created.json();
+  assert.equal(created.status, 201);
+  assert.equal((await request(`/spaces/team/rss.xml?token=${issued.secret}`)).status, 200);
+
+  sqlite.prepare("DELETE FROM space_member WHERE space_id=1 AND user_id=2").run();
+  assert.equal((await request(`/spaces/team/rss.xml?token=${issued.secret}`)).status, 404);
+  assert.equal((await request("/api/v1/spaces/team/rss-tokens", asUser("alice"))).status, 404);
+});
+
+test("non-members cannot create or manage member Space RSS tokens", async () => {
+  sqlite.exec("INSERT INTO space (id, uid, title) VALUES (1, 'team', 'Team');");
+  const denied = await request("/api/v1/spaces/team/rss-tokens", {
+    method: "POST",
+    ...asUser("bob", {}),
+  });
+  assert.equal(denied.status, 404);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM space_rss_token").get().count, 0);
 });
