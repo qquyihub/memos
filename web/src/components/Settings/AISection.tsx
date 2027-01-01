@@ -138,12 +138,15 @@ const AISection = () => {
   const [providerError, setProviderError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<LocalAIProvider | undefined>();
   const [saving, setSaving] = useState(false);
+  const [loadingSetting, setLoadingSetting] = useState(true);
   const [keyVisible, setKeyVisible] = useState(false);
 
   useEffect(() => {
-    void fetchSetting(InstanceSetting_Key.AI).catch((error) => {
-      toast.error(error instanceof Error ? error.message : "Failed to load AI settings");
-    });
+    void fetchSetting(InstanceSetting_Key.AI)
+      .catch((error) => {
+        toast.error(error instanceof Error ? error.message : "Failed to load AI settings");
+      })
+      .finally(() => setLoadingSetting(false));
   }, [fetchSetting]);
 
   useEffect(() => {
@@ -306,7 +309,7 @@ const AISection = () => {
         actions={
           <Button
             size="sm"
-            disabled={loadingProviderTypes || Boolean(providerTypeError)}
+            disabled={loadingSetting || loadingProviderTypes || Boolean(providerTypeError)}
             onClick={() => setEditingProvider(newProvider(providerTypes, t))}
           >
             <PlusIcon className="size-4" />
@@ -441,7 +444,7 @@ const AISection = () => {
       </SettingGroup>
 
       <div className="flex w-full justify-end">
-        <Button disabled={!hasChanges || saving} onClick={() => void handleSave()}>
+        <Button disabled={!hasChanges || saving || loadingSetting} onClick={() => void handleSave()}>
           {saving ? t("common.saving") : t("common.save")}
         </Button>
       </div>
