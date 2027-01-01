@@ -363,7 +363,7 @@ attachmentRoutes.get("/", authRequired, async (c) => {
   // Match the memo creator, not the attachment uploader. Keep unattached files
   // visible to their own uploader when the selected creator is that same user.
   if (filter.includes("creator")) {
-    const creatorMatch = filter.match(/(?:^|&&)\\s*creator\\s*==\\s*("(?:\\\\.|[^"\\\\])*")\\s*(?=&&|$)/);
+    const creatorMatch = filter.match(/(?:^|&&)\s*creator\s*==\s*("(?:\\.|[^"\\])*")\s*(?=&&|$)/);
     if (!creatorMatch) return c.json({ error: "Invalid creator filter" }, 400);
     let creatorResource = "";
     try {
