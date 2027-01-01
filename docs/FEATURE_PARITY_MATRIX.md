@@ -31,7 +31,7 @@
 | 反应 | 添加、删除、列表与 Emoji 选择 | worker/src/routes/memos.ts、MemoReactionListView | 已有基础 | P1 | 同一用户去重、状态刷新、键盘操作 |
 | 关联笔记 | Related Memo、Reference、Comment 关系 | worker/src/routes/memos.ts、worker/src/db/relation.ts | 已有基础 | P2 | 删除和权限、Snippet、循环引用 |
 | 可见性 | PRIVATE / PROTECTED / PUBLIC / SPACE | worker/src/routes/memos.ts、worker/src/db/memo.ts | 部分对齐 | P0 | 所有列表、详情、附件和分享均执行同一策略 |
-| Spaces | 单个 Space 一条共享时间线、成员角色和邀请 | worker/src/routes/spaces.ts、worker/src/db/space.ts、web/src/pages/SpaceDetail.tsx | 部分对齐 | P0 | 已补充跨成员作者标识与时间倒序；仍需统一主导航/Sidebar、移除时间线与管理页混合结构，并完成成员权限/评论/附件验收 |
+| Spaces | 单个 Space 一条共享时间线、成员角色和邀请 | worker/src/routes/spaces.ts、worker/src/db/space.ts、web/src/pages/SpaceTimeline.tsx、web/src/pages/SpaceDetail.tsx | 部分对齐 | P0 | 已拆分共享时间线与管理页并接入 MainLayout；仍需验证真实多成员数据、成员权限/评论/附件及视觉响应式行为 |
 | Space 排序 | 26.11.3 基线的统一 Space 选择 | 当前 Space 列表与切换逻辑 | 待评估 | P2 | 位置切换、长列表、键盘操作 |
 | 标签 | 提取、筛选、统计和导航 | web/src/components/TagTree.tsx、MemoFilters | 已有基础 | P1 | 计数范围、标签规则、大小写 |
 | AI 标签建议 | 草稿生成建议并偏好常用标签 | 当前只有基础编辑器建议与 Workers AI 转写路由 | 待开发 | P2 | 提供商、限流、空结果和失败提示 |
