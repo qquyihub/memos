@@ -10,7 +10,7 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | `7a9f51d80961e6f99d2475323c7c2fe6657bc0ad`（PR #9 merge commit） |
+| 本仓库 main 检查时 HEAD | `770ff3c09ac9bffca474b3675d37649589dd8e43`（PR #10 merge commit） |
 | 本仓库检查日期 | 2027-01-01 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
@@ -24,10 +24,10 @@
 | 2027-01-01 | 26.11.3 / project extension | `fix/p0-space-access-parity-2027-01` / PR #5 | 保留个人与 Explore RSS 匿名 URL；修复个人 Feed 置顶优先导致的时间排序偏差；增加公开范围、XML 转义、缓存和匿名访问回归测试 | PR 已合并；RSS 回归覆盖随 PR 提交 | 已合并；不涉及 D1 schema 或生产部署 |
 | 2027-01-01 | 26.11.3 / project extension | `feat/space-rss-member-subscriptions-2027-01` / PR #6 | 新增 Space 公开 RSS 与成员专属 token Feed；加入令牌哈希存储、原子数量上限、成员离开撤销、Space 页面订阅管理、权限与缓存隔离测试 | Actions run #23：`npx tsc --noEmit`、Worker tests 39/39、frontend tests、frontend production build 全部通过 | 已合并；需在部署时应用 migration 0005，尚未进行生产验证 |
 | 2027-01-01 | 26.11.3 / Space timeline UI | `feat/space-shared-timeline-parity-20270101` / PR #9 | Space timeline displays memo creators, retains the shared `space == spaces/{uid}` filter, and uses chronological order without personal pin priority | GitHub Actions CI passed; PR merged | Partial increment; place navigation and Space management separation remain open |
-| 2027-01-01 | 26.11.3 / Places navigation | `feat/space-place-switcher-20270101` / PR pending | Adds a Home / Explore / Spaces place switcher to the sidebar, moves those destinations out of the primary navigation list, supports creating a Space from the switcher, and tests route-to-place selection | Pending GitHub Actions; no local execution | Partial navigation increment; cross-page Space scope persistence and account/sidebar layout parity remain open |
+| 2027-01-01 | 26.11.3 / Places navigation | `feat/space-place-switcher-20270101` / PR #10 | Adds a Home / Explore / Spaces place switcher, moves those destinations out of the primary navigation list, supports creating a Space from the switcher, and tests route-to-place selection | GitHub Actions CI run #35 succeeded | Merged; cross-page Space scope persistence and account/sidebar layout parity remain open |
 | 2027-01-01 | Cloudflare routing / project extension | `fix/space-rss-worker-first-routing-2027-01` / PR #7 | 在 `wrangler.toml` 增加精确 `/spaces/*/rss.xml` Worker-first 匹配，并增加防止 SPA 页面路由回归的测试 | GitHub CI：Worker tests 40/40、前端测试与构建通过；当时 Cloudflare preview 显示 Failed / Not deployed | 已合并；后续用户确认当前环境 RSS 各模式可用；更换部署环境或修改 RSS 时重新回归 |
 
-## 记录规则
+| 2027-01-01 | 26.11.3 / Space timeline and management separation | `feat/space-timeline-settings-split-20270101` / PR #11 pending | Adds a dedicated `/spaces/:spaceUid` shared timeline under MainLayout and moves Space metadata, members, invitations, and RSS controls to `/spaces/:spaceUid/settings`; constrains Space explorer context and preserves RSS controls | Awaiting GitHub Actions; no local execution | Candidate implementation only; do not mark accepted before CI and desktop/mobile permission checks |\n\n## 记录规则
 
 每次同步都要写入：
 
