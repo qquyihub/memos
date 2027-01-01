@@ -34,6 +34,9 @@ export interface EditorToolbarProps {
   onCancel?: () => void;
   memoName?: string;
   onAudioRecorderClick: () => void;
+  canSuggestTags?: boolean;
+  isSuggestingTags?: boolean;
+  onSuggestTags?: () => void;
 }
 
 export interface EditorMetadataProps {
