@@ -52,15 +52,15 @@ const Calendar = () => {
       ? buildMemoCreatorFilter(currentUser.name)
       : undefined;
   const filter = [dateFilter, placeFilter].filter(Boolean).join(" && ");
-  const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteMemos({
+  const { data, isLoading, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useInfiniteMemos({
     state: State.NORMAL,
     filter,
     pageSize: 500,
     orderBy: "create_time asc",
   });
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isFetchNextPageError, isFetchingNextPage]);
   const memos = useMemo(() => data?.pages.flatMap((page) => page.memos) ?? [], [data?.pages]);
 
   const memosByDay = useMemo(() => {
@@ -94,7 +94,7 @@ const Calendar = () => {
   const nextMonth = new Date(year, month + 1, 1);
   const selectedDate = selectedDay && selectedDay >= 1 && selectedDay <= daysInMonth ? new Date(year, month, selectedDay) : undefined;
   const selectedDayStart = selectedDate ? new Date(year, month, selectedDay).getTime() / 1000 : 0;
-  const selectedDayEnd = selectedDate ? selectedDayStart + 86400 : 0;
+  const selectedDayEnd = selectedDate ? new Date(year, month, selectedDay + 1).getTime() / 1000 : 0;
 
   return (
     <section className="@container w-full max-w-4xl min-h-full flex flex-col justify-start items-center sm:pt-3 md:pt-6 pb-8">
@@ -179,7 +179,7 @@ const Calendar = () => {
           </div>
         </div>
 
-        {isLoading && <p className="mt-3 text-center text-xs text-muted-foreground">{t("common.loading")}</p>}
+        {(isLoading || isFetchingNextPage) && <p className="mt-3 text-center text-xs text-muted-foreground">{t("common.loading")}</p>}
 
         {selectedDate && (
           <div className="mt-5">
