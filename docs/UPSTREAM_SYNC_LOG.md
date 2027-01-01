@@ -10,7 +10,7 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | 3486a4f2f8fd65cdc18870598a8c465221d1e69f |
+| 本仓库 main 检查时 HEAD | `76e5a8530c0e9df7a6507f3a29e5e319e2317675`（PR #7 merge commit） |
 | 本仓库检查日期 | 2027-01-01 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
@@ -20,8 +20,10 @@
 | 日期 | 上游版本 / SHA | 本地分支 / PR | 同步范围 | 测试结果 | 结论 |
 |---|---|---|---|---|---|
 | 2027-01-01 | 26.11.3 / Release tag | docs/upstream-parity-plan-2027-01 → PR #3 | 建立基线、功能矩阵和工程规范 | 文档审查 | 已合并 |
-| 2027-01-01 | 26.11.3 / `09a874553a767d0b627c430b896809cf4cf8c3e6` | `fix/p0-space-access-parity-2027-01` / PR #4 | 统一 Memo audience、Space membership、评论/反应参与、附件读写与集合过滤；增加 former-member、admin point-read、independent comment regression tests | Actions run #13：backend typecheck + 32/32 Worker tests、frontend tests、frontend build 全部通过 | 代码验证通过；Space timeline UI 待做 |
-| 2027-01-01 | 26.11.3 / project extension | `feat/space-rss-member-subscriptions-2027-01` / PR #6 | 新增 Space 公开 RSS 与成员专属 token Feed；加入令牌哈希存储、原子数量上限、成员离开撤销、Space 页面订阅管理、权限与缓存隔离测试 | Actions run #23：`npx tsc --noEmit`、Worker tests 39/39、frontend tests、frontend production build 全部通过 | 自动化验证通过；PR 待审查/合并；不执行远程 D1 migration 或生产部署 |
+| 2027-01-01 | 26.11.3 / `09a874553a767d0b627c430b896809cf4cf8c3e6` | `fix/p0-space-access-parity-2027-01` / PR #4 | 统一 Memo audience、Space membership、评论/反应参与、附件读写与集合过滤；增加 former-member、admin point-read、independent comment regression tests | Actions run #13：backend typecheck + 32/32 Worker tests、frontend tests、frontend build 全部通过 | 已合并；Space timeline UI 与全量权限验收仍待完成 |
+| 2027-01-01 | 26.11.3 / project extension | `feat/space-rss-member-subscriptions-2027-01` / PR #6 | 新增 Space 公开 RSS 与成员专属 token Feed；加入令牌哈希存储、原子数量上限、成员离开撤销、Space 页面订阅管理、权限与缓存隔离测试 | Actions run #23：`npx tsc --noEmit`、Worker tests 39/39、frontend tests、frontend production build 全部通过 | 已合并；需在部署时应用 migration 0005，尚未进行生产验证 |
+
+| 2027-01-01 | Cloudflare routing / project extension | `fix/space-rss-worker-first-routing-2027-01` / PR #7 | 在 `wrangler.toml` 增加精确 `/spaces/*/rss.xml` Worker-first 匹配，并增加防止 SPA 页面路由回归的测试 | GitHub CI：Worker tests 40/40、前端测试与构建通过；Cloudflare preview 显示 Failed / Not deployed | 已合并；生产部署仍待执行；不可据此宣称 RSS 已上线 |
 
 ## 记录规则
 
