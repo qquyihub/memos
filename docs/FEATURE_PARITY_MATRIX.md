@@ -1,6 +1,6 @@
 # 官方功能对齐矩阵
 
-- 盘点日期：2027-01-01（已核查 PR #4–#7 合并后的 main）
+- 盘点日期：2027-01-01（已核查 PR #4–#9 合并后的 main）
 - 稳定目标：usememos/memos 26.11.3
 - Preview 参考：26.12.0-rc.2
 - 本文件记录当前分支检查结果；“已有基础”不等于已通过官方行为验收。
@@ -20,7 +20,7 @@
 
 | 模块 | 官方目标行为 | 本仓库当前证据 | 状态 | 优先级 | 验收重点 |
 |---|---|---|---|---|---|
-| 主导航 | 统一侧栏、位置切换、账户入口 | web/src/components/Navigation.tsx、NavigationDrawer.tsx | 部分对齐 | P1 | 侧栏结构、移动端、活动状态、账户菜单 |
+| 主导航 | 统一侧栏、位置切换、账户入口 | web/src/components/Navigation.tsx、NavigationDrawer.tsx、PlaceSwitcher.tsx | 部分对齐 | P1 | 已加入 Home / Explore / Space 位置菜单；跨页面保留 Space scope、账户入口整合和完整响应式验收仍待完成 |
 | Home 时间线 | 按用户范围加载 Memo、置顶与过滤 | web/src/pages/Home.tsx、PagedMemoList | 已有基础 | P1 | 排序、分页、筛选、空状态 |
 | Explore | 公开内容时间线 | web/src/pages/Explore.tsx、公开 Memo API | 已有基础 | P1 | 公开范围、作者、稳定排序 |
 | 笔记编辑器 | 草稿、自动保存、快捷键、Slash、Audience、附件 | web/src/components/MemoEditor | 部分对齐 | P1 | 编辑状态、草稿恢复、键盘、附件顺序 |
@@ -79,7 +79,7 @@
 | WebDAV | 已有 | 继续支持 |
 | Workers AI 转写 | 已有 | 继续支持 |
 | KV | 可选 | 保持可选，不强制创建 |
-| RSS / Explore / Space RSS | 代码已合并 | 保留；生产部署、D1 migration 与 smoke test 待完成 |
+| RSS / Explore / Space RSS | 用户已确认当前可用 | 保留现有 URL、权限和缓存契约；修改 RSS 或部署环境时重新回归 |
 | 自动资源创建与部署 | 已有 | 保留 cf:doctor / cf:setup / cf:init / cf:deploy |
 | 中文界面 | 已有 | 必须回归，不能只同步英文文案 |
 
