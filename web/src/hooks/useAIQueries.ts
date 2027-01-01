@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { aiServiceClient } from "@/connect";
 
 export const aiKeys = {
@@ -22,5 +22,11 @@ export function useAIProviderModels(providerId: string, enabled = true) {
     enabled: enabled && providerId.length > 0,
     staleTime: 5 * 60 * 1000,
     retry: false,
+  });
+}
+
+export function useSuggestTags() {
+  return useMutation({
+    mutationFn: (request: { content: string; candidateTags?: string[] }) => aiServiceClient.suggestTags(request),
   });
 }
