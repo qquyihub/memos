@@ -329,7 +329,7 @@ instanceRoutes.get("/profile", authOptional, async (c) => {
   };
   const textGeneration = aiSetting.textGeneration ?? aiSetting.text_generation;
   return c.json({
-    ...baseProfile,
+    ...(baseProfile as Record<string, unknown>),
     aiFeatures: {
       transcription: ready(aiSetting.transcription, "TRANSCRIPTION"),
       tagSuggestions: ready(textGeneration, "TEXT_GENERATION"),
