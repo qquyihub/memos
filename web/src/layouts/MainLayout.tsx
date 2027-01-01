@@ -23,18 +23,18 @@ const MainLayout = () => {
   const [profileUserName, setProfileUserName] = useState<string | undefined>();
 
   // Keep Space routes inside the shared application layout and preserve their scope.
-  const spaceMatch = matchPath({ path: `${Routes.SPACES}/:spaceUid`, end: false }, location.pathname);
-  const spaceName = spaceMatch?.params.spaceUid ? `spaces/${spaceMatch.params.spaceUid}` : undefined;
+  const spaceUid = matchPath({ path: `${Routes.SPACES}/:spaceUid`, end: false }, location.pathname)?.params.spaceUid;
+  const spaceName = spaceUid ? `spaces/${spaceUid}` : undefined;
 
   // Determine context based on current route
   const context: MemoExplorerContext = useMemo(() => {
-    if (spaceMatch) return "space";
+    if (spaceUid) return "space";
     if (location.pathname === Routes.HOME) return "home";
     if (location.pathname === Routes.EXPLORE) return "explore";
     if (matchPath(ARCHIVED_ROUTE, location.pathname)) return "archived";
     if (matchPath(PROFILE_ROUTE, location.pathname)) return "profile";
     return "home"; // fallback
-  }, [location.pathname, spaceMatch]);
+  }, [location.pathname, spaceUid]);
 
   // Extract username from URL for profile context
   useEffect(() => {
