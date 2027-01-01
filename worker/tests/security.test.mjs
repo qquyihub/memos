@@ -101,6 +101,70 @@ function addAttachment({ uid = "file", mime = "text/plain", memoId = 2, filename
   return `/file/attachments/${uid}/fixture.txt`;
 }
 
+test("AI provider API keys are write-only for admins and ordinary users", async () => {
+  const setting = {
+    providers: [{
+      id: "provider-1",
+      title: "Private provider",
+      type: 1,
+      endpoint: "https://ai.example.test/v1",
+      apiKey: "sk-secret-provider-key",
+      apiKeySet: false,
+      apiKeyHint: "sk-secret-provider-key",
+    }],
+    transcription: {
+      providerId: "provider-1",
+      model: "whisper-test",
+      language: "",
+      prompt: "",
+    },
+  };
+  sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
+    "instance/settings/AI",
+    JSON.stringify(setting),
+  );
+
+  for (const username of ["admin", "alice"]) {
+    const direct = await request("/api/v1/instance/settings/AI", asUser(username));
+    assert.equal(direct.status, 200);
+    const directBody = await direct.json();
+    const directProvider = directBody.aiSetting.providers[0];
+    assert.equal(directProvider.apiKey, "");
+    assert.equal(directProvider.apiKeySet, true);
+    assert.equal(directProvider.apiKeyHint, "sk-s…-key");
+    assert.equal(JSON.stringify(directBody).includes("sk-secret-provider-key"), false);
+    assert.equal(JSON.stringify(directBody).includes("sk-secret-provider-key"), false);
+
+  }
+
+  const updated = await request("/api/v1/instance/settings/AI", {
+    method: "PATCH",
+    ...asUser("admin", {
+      setting: {
+        name: "instance/settings/AI",
+        aiSetting: {
+          providers: [{
+            id: "provider-2",
+            title: "Updated provider",
+            type: 1,
+            endpoint: "https://ai.example.test/v1",
+            apiKey: "sk-updated-secret",
+          }],
+        },
+      },
+    }),
+  });
+  assert.equal(updated.status, 200);
+  const updatedBody = await updated.json();
+  assert.equal(updatedBody.aiSetting.providers[0].apiKey, "");
+  assert.equal(updatedBody.aiSetting.providers[0].apiKeySet, true);
+  assert.equal(JSON.stringify(updatedBody).includes("sk-updated-secret"), false);
+  assert.equal(
+    sqlite.prepare("SELECT value FROM system_setting WHERE name = 'instance/settings/AI'").get().value.includes("sk-updated-secret"),
+    true,
+  );
+});
+
 test("ordinary users cannot change their own account status", async () => {
   const response = await request("/api/v1/users/alice", { method: "PATCH", ...asUser("alice", { rowStatus: "ARCHIVED" }) });
   assert.equal(response.status, 403);
