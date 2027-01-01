@@ -497,6 +497,116 @@ test("AI provider model listing rejects unknown types and missing required keys"
   }
 });
 
+test("OpenAI-compatible transcription uses the configured provider and keeps credentials server-side", async () => {
+  sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
+    "instance/settings/AI",
+    JSON.stringify({
+      providers: [{
+        id: "openai-transcribe",
+        title: "OpenAI",
+        type: 1,
+        endpoint: "https://api.example.com/v1",
+        apiKey: "sk-transcription-secret",
+      }],
+      transcription: {
+        providerId: "openai-transcribe",
+        model: "whisper-1",
+        language: "en",
+        prompt: "Names: Alice, Bob",
+      },
+    }),
+  );
+
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (input, init) => {
+    captured = { url: String(input), init };
+    return new Response(JSON.stringify({ text: "Hello from the audio." }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  try {
+    const response = await request("/api/v1/ai:transcribe", {
+      method: "POST",
+      ...asUser("alice", {
+        audio: {
+          content: Buffer.from("fake audio bytes").toString("base64"),
+          filename: "voice.wav",
+          contentType: "audio/wav",
+        },
+      }),
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { text: "Hello from the audio." });
+    assert.equal(captured.url, "https://api.example.com/v1/audio/transcriptions");
+    assert.equal(captured.init.method, "POST");
+    assert.equal(captured.init.redirect, "manual");
+    assert.equal(captured.init.headers.get("Authorization"), "Bearer sk-transcription-secret");
+    const form = captured.init.body;
+    assert.equal(form.get("model"), "whisper-1");
+    assert.equal(form.get("language"), "en");
+    assert.equal(form.get("prompt"), "Names: Alice, Bob");
+    assert.equal(form.get("file").name, "voice.wav");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Gemini transcription sends inline audio and reads generated transcription text", async () => {
+  sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
+    "instance/settings/AI",
+    JSON.stringify({
+      providers: [{
+        id: "gemini-transcribe",
+        title: "Gemini",
+        type: 2,
+        endpoint: "",
+        apiKey: "gemini-transcription-secret",
+      }],
+      transcription: {
+        providerId: "gemini-transcribe",
+        model: "gemini-2.5-flash",
+        language: "zh",
+        prompt: "Keep product names unchanged",
+      },
+    }),
+  );
+
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (input, init) => {
+    captured = { url: String(input), init };
+    return new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ text: "你好，世界。" }] } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  try {
+    const response = await request("/api/v1/ai:transcribe", {
+      method: "POST",
+      ...asUser("alice", {
+        audio: {
+          content: Buffer.from("audio").toString("base64"),
+          filename: "voice.wav",
+          contentType: "audio/wav",
+        },
+      }),
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { text: "你好，世界。" });
+    assert.equal(captured.url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
+    assert.equal(captured.init.headers.get("x-goog-api-key"), "gemini-transcription-secret");
+    const body = JSON.parse(captured.init.body);
+    assert.ok(body.contents[0].parts.some((part) => part.inline_data?.mime_type === "audio/wav"));
+    assert.ok(body.contents[0].parts.some((part) => part.text?.includes("Transcribe in this language: zh")));
+    assert.ok(body.contents[0].parts.some((part) => part.text?.includes("Keep product names unchanged")));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("ordinary users cannot change their own account status", async () => {
   const response = await request("/api/v1/users/alice", { method: "PATCH", ...asUser("alice", { rowStatus: "ARCHIVED" }) });
   assert.equal(response.status, 403);
