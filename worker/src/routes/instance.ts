@@ -272,35 +272,69 @@ function prepareAISettingForWrite(
 }
 
 // Get instance profile
-instanceRoutes.get("/profile", async (c) => {
-  const cached = await getCachedJson(c.env.CACHE, "instance:profile");
-  if (cached) {
-    return c.json(cached);
-  }
+instanceRoutes.get("/profile", authOptional, async (c) => {
+  let baseProfile = await getCachedJson(c.env.CACHE, "instance:profile");
+  if (!baseProfile) {
+    const userCount = await userDB.countUsers(c.env.DB);
+    const instanceUrl = new URL(c.req.url).origin;
 
-  const userCount = await userDB.countUsers(c.env.DB);
-  const instanceUrl = new URL(c.req.url).origin;
-
-  let admin = undefined;
-  if (userCount > 0) {
-    const adminUser = await c.env.DB.prepare(
-      "SELECT * FROM user WHERE role = 'ADMIN' ORDER BY created_ts ASC LIMIT 1"
-    ).first<userDB.UserRow>();
-    if (adminUser) {
-      admin = formatUser(adminUser, { includeEmail: true });
+    let admin = undefined;
+    if (userCount > 0) {
+      const adminUser = await c.env.DB.prepare(
+        "SELECT * FROM user WHERE role = 'ADMIN' ORDER BY created_ts ASC LIMIT 1"
+      ).first<userDB.UserRow>();
+      if (adminUser) {
+        admin = formatUser(adminUser, { includeEmail: true });
+      }
     }
+
+    baseProfile = {
+      version: getAppVersion(c.env),
+      demo: false,
+      instanceUrl,
+      ...(admin ? { admin } : {}),
+      commit: "",
+    };
+    await putCachedJson(c.env.CACHE, "instance:profile", baseProfile, 600);
   }
 
-  const response = {
-    version: getAppVersion(c.env),
-    demo: false,
-    instanceUrl,
-    ...(admin ? { admin } : {}),
-    commit: "",
-  };
+  // AI feature readiness is safe for signed-in users to know, but provider IDs,
+  // endpoints, models and credentials remain administrator-only.
+  const currentUser = c.get("user");
+  if (!currentUser) return c.json(baseProfile);
 
-  await putCachedJson(c.env.CACHE, "instance:profile", response, 600);
-  return c.json(response);
+  const setting = await settingDB.getInstanceSetting(c.env.DB, "AI");
+  let aiSetting: Record<string, any> = {};
+  try {
+    aiSetting = setting ? JSON.parse(setting.value) : {};
+  } catch {
+    aiSetting = {};
+  }
+  const providers: StoredAIProvider[] = Array.isArray(aiSetting.providers) ? aiSetting.providers : [];
+  const ready = (config: any, capability: "TRANSCRIPTION" | "TEXT_GENERATION") => {
+    const providerId = typeof config?.providerId === "string" ? config.providerId : "";
+    const model = typeof config?.model === "string" ? config.model.trim() : "";
+    if (!providerId || !model) return false;
+    const provider = providers.find((item) => item?.id === providerId);
+    if (!provider) return false;
+    const type = Number(provider.type);
+    const isBuiltInWorkersAI = provider.id === "cloudflare-ai" &&
+      type === 1 && !provider.endpoint && provider.title === "Cloudflare Workers AI";
+    const supports = capability === "TRANSCRIPTION"
+      ? isBuiltInWorkersAI || [1, 2, 5, 7].includes(type)
+      : Number.isInteger(type) && type >= 1 && type <= 8;
+    const hasKey = isBuiltInWorkersAI || [6, 7, 8].includes(type) ||
+      (typeof provider.apiKey === "string" && provider.apiKey.length > 0);
+    return supports && hasKey;
+  };
+  const textGeneration = aiSetting.textGeneration ?? aiSetting.text_generation;
+  return c.json({
+    ...baseProfile,
+    aiFeatures: {
+      transcription: ready(aiSetting.transcription, "TRANSCRIPTION"),
+      tagSuggestions: ready(textGeneration, "TEXT_GENERATION"),
+    },
+  });
 });
 
 // Get the non-sensitive upload policy (naming template and image preprocessing)
