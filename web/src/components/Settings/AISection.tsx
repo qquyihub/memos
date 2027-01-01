@@ -330,7 +330,7 @@ const AISection = () => {
                     {builtIn ? t("setting.ai.builtin") : providerTypeLabel(provider.type, t)}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {builtIn ? t("setting.ai.builtin") : provider.apiKeySet ? t("setting.ai.configured") : t("setting.ai.not-configured")}
+                    {builtIn || !spec?.apiKeyRequired || provider.apiKeySet ? t("setting.ai.configured") : t("setting.ai.not-configured")}
                   </span>
                 </div>
                 {!builtIn && (
@@ -396,9 +396,11 @@ const AISection = () => {
 
             {transcriptionProvider && (
               <>
-                {transcriptionProvider.id !== BUILTIN_PROVIDER_ID && !transcriptionProvider.apiKeySet && (
-                  <p className="text-xs text-destructive">{t("setting.ai.transcription-warning-no-key")}</p>
-                )}
+                {transcriptionProvider.id !== BUILTIN_PROVIDER_ID &&
+                  findSpec(providerTypes, transcriptionProvider.type)?.apiKeyRequired &&
+                  !transcriptionProvider.apiKeySet && (
+                    <p className="text-xs text-destructive">{t("setting.ai.transcription-warning-no-key")}</p>
+                  )}
                 <SettingRow label={t("setting.ai.transcription-model")} description={t("setting.ai.transcription-model-help")}>
                   <div className="w-full sm:w-96">
                     <Input
