@@ -3,7 +3,8 @@ import { Outlet, useLocation, useSearchParams } from "react-router-dom";
 import usePrevious from "react-use/lib/usePrevious";
 import Navigation from "@/components/Navigation";
 import { useInstance } from "@/contexts/InstanceContext";
-import { useMemoFilterContext } from "@/contexts/MemoFilterContext";
+import { MemoFilterProvider, useMemoFilterContext } from "@/contexts/MemoFilterContext";
+import { PlaceProvider } from "@/contexts/PlaceContext";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
@@ -26,7 +27,7 @@ const DemoBanner = () => {
   );
 };
 
-const RootLayout = () => {
+const RootLayoutContent = () => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const sm = useMediaQuery("sm");
@@ -62,5 +63,13 @@ const RootLayout = () => {
     </div>
   );
 };
+
+const RootLayout = () => (
+  <MemoFilterProvider>
+    <PlaceProvider>
+      <RootLayoutContent />
+    </PlaceProvider>
+  </MemoFilterProvider>
+);
 
 export default RootLayout;
