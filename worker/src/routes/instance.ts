@@ -7,12 +7,13 @@ import { getAppVersion } from "../version";
 import { deleteCachedKeys, getCachedJson, putCachedJson } from "../cache";
 import { getUploadPolicy } from "../storage";
 import { formatUser } from "./users";
+import { listProviderModels, type StoredAIProvider } from "./ai";
 
 type InstApp = { Bindings: Env; Variables: { user: UserPayload } };
 
 export const instanceRoutes = new Hono<InstApp>();
 
-const PUBLIC_INSTANCE_SETTING_KEYS = new Set(["GENERAL", "MEMO_RELATED", "TAGS", "AI"]);
+const PUBLIC_INSTANCE_SETTING_KEYS = new Set(["GENERAL", "MEMO_RELATED", "TAGS"]);
 
 function getInstanceSettingKey(name: string): string {
   return settingDB.normalizeInstanceSettingName(name).split("/").pop() || "";
