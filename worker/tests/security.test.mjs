@@ -15,7 +15,7 @@ let objects;
 // Cloudflare credentials, a remote database, or an R2 bucket.
 beforeEach(async () => {
   sqlite = new DatabaseSync(":memory:");
-  for (const name of ["0001_initial.sql", "0002_webhooks.sql", "0003_performance_indexes.sql", "0004_spaces.sql", "0005_space_rss_tokens.sql"]) {
+  for (const name of ["0001_initial.sql", "0002_webhooks.sql", "0003_performance_indexes.sql", "0004_spaces.sql", "0005_space_rss_tokens.sql", "0006_ai_suggest_tag_rate_limits.sql"]) {
     sqlite.exec(readFileSync(new URL(`../../migrations/${name}`, import.meta.url), "utf8"));
   }
 
