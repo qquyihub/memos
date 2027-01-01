@@ -116,6 +116,7 @@ function parseAISetting(value: string | undefined): Record<string, any> {
 function readAIProviderType(value: unknown): number {
   if (typeof value === "number") return value;
   if (typeof value === "string") {
+    if (/^\d+$/.test(value)) return Number(value);
     const names: Record<string, number> = {
       OPENAI: 1,
       GEMINI: 2,
@@ -171,6 +172,9 @@ function validateAIModelSelection(
   const provider = providers.find((item) => item.id === providerId);
   if (!provider) throw new Error(field + " references an unknown provider.");
   const capability = field === "transcription" ? "TRANSCRIPTION" : "TEXT_GENERATION";
+  if (provider.id === "cloudflare-ai" && field === "textGeneration") {
+    throw new Error("Cloudflare Workers AI currently supports transcription only.");
+  }
   if (!AI_PROVIDER_CAPABILITIES[Number(provider.type)]?.has(capability)) {
     throw new Error("Selected AI provider does not support " + field + ".");
   }
@@ -222,14 +226,15 @@ function prepareAISettingForWrite(
     if (!apiKey && sameConnection && typeof previous?.apiKey === "string") {
       apiKey = previous.apiKey;
     }
-    if (type >= 1 && type <= 5 && !apiKey) {
+    const isCloudflareBuiltIn = id === "cloudflare-ai";
+    if (type >= 1 && type <= 5 && !apiKey && !isCloudflareBuiltIn) {
       throw new Error("AI provider " + title + " requires an API key.");
     }
     if (apiKey.length > 4096) throw new Error("AI provider API key is too long.");
 
     const provider: StoredAIProvider = { id, title, type, endpoint, apiKey };
     const previousKey = typeof previous?.apiKey === "string" ? previous.apiKey : "";
-    if (!sameConnection || previousKey !== apiKey) providersToCheck.push(provider);
+    if ((!sameConnection || previousKey !== apiKey) && !isCloudflareBuiltIn) providersToCheck.push(provider);
     return provider;
   });
 
