@@ -414,6 +414,8 @@
       "not-configured": "未設定",
       "builtin": "內建",
       "get-api-key": "取得 API Key",
+      "show-api-key": "顯示 API Key",
+      "hide-api-key": "隱藏 API Key",
       "worker-endpoint-hint": "Cloudflare Workers 無法存取 localhost 或私有區域網路位址，請使用 Worker 可連線的公開 endpoint。",
       "worker-endpoint-required": "請輸入 Cloudflare Workers 可連線的公開 endpoint。",
       "delete-provider-description": "若語音轉寫正在使用此 Provider，刪除後也會停用轉寫功能。",
