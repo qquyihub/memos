@@ -1,6 +1,6 @@
 # 官方功能对齐矩阵
 
-- 盘点日期：2027-01-01（已核查 PR #4–#9 合并后的 main）
+- 盘点日期：2027-01-01（已核查 PR #4–#10 合并后的 main）
 - 稳定目标：usememos/memos 26.11.3
 - Preview 参考：26.12.0-rc.2
 - 本文件记录当前分支检查结果；“已有基础”不等于已通过官方行为验收。
@@ -20,7 +20,7 @@
 
 | 模块 | 官方目标行为 | 本仓库当前证据 | 状态 | 优先级 | 验收重点 |
 |---|---|---|---|---|---|
-| 主导航 | 统一侧栏、位置切换、账户入口 | web/src/components/Navigation.tsx、NavigationDrawer.tsx、PlaceSwitcher.tsx | 部分对齐 | P1 | 已加入 Home / Explore / Space 位置菜单；跨页面保留 Space scope、账户入口整合和完整响应式验收仍待完成 |
+| 主导航 | 统一侧栏、位置切换、账户入口 | web/src/components/Navigation.tsx、NavigationDrawer.tsx、PlaceSwitcher.tsx | 部分对齐 | P1 | 已加入 Home / Explore / Space 位置菜单，Space 时间线与管理页共享布局；账户入口整合和完整响应式验收仍待完成 |
 | Home 时间线 | 按用户范围加载 Memo、置顶与过滤 | web/src/pages/Home.tsx、PagedMemoList | 已有基础 | P1 | 排序、分页、筛选、空状态 |
 | Explore | 公开内容时间线 | web/src/pages/Explore.tsx、公开 Memo API | 已有基础 | P1 | 公开范围、作者、稳定排序 |
 | 笔记编辑器 | 草稿、自动保存、快捷键、Slash、Audience、附件 | web/src/components/MemoEditor | 部分对齐 | P1 | 编辑状态、草稿恢复、键盘、附件顺序 |
@@ -112,3 +112,12 @@
 - **PR #7 — merged:** added the exact `/spaces/*/rss.xml` Worker-first static routing rule and a regression test, without routing all Space pages away from the SPA. The Cloudflare preview deployment reported **Failed / Not deployed**; merge status is not evidence of production deployment.
 
 **RSS status update (2027-01-01):** the user has since confirmed that personal, Explore, Space public, and member-specific feeds are working in the active environment. Keep all existing endpoints and token/cache guarantees; repeat the feed smoke tests only when RSS code or the deployment environment changes. Space shared-timeline visual/interaction parity remains open.
+
+
+### 2027-01-01 — Space timeline / management separation (PR #11 candidate)
+
+- `/spaces/:spaceUid` is now the dedicated shared timeline route inside `MainLayout`.
+- `/spaces/:spaceUid/settings` is the management route; member roles, invitations, Space metadata, and existing public/member RSS controls remain there.
+- Space timeline uses the shared `space == spaces/{uid}` filter, chronological order, creator display, and the existing inline editor default placement.
+- Space explorer context suppresses Home-only statistics, shortcuts, and tags; any stats query is constrained to the current Space.
+- Route and place-switcher regression tests cover nested settings paths. This increment is not yet accepted until CI and browser checks pass.
