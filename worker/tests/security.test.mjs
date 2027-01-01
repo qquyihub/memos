@@ -296,6 +296,38 @@ test("AI provider model listing supports Gemini model filtering and API-key head
   }
 });
 
+test("AI provider model listing rejects unknown types and missing required keys", async () => {
+  sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
+    "instance/settings/AI",
+    JSON.stringify({
+      providers: [
+        { id: "unknown", title: "Unknown", type: 99, endpoint: "https://api.example.com", apiKey: "" },
+        { id: "missing-key", title: "OpenAI", type: 1, endpoint: "https://api.openai.com/v1", apiKey: "" },
+      ],
+    }),
+  );
+
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ data: [] }), { status: 200 });
+  };
+
+  try {
+    const unknown = await request("/api/v1/ai/providers/unknown/models", asUser("admin"));
+    assert.equal(unknown.status, 400);
+    assert.match((await unknown.json()).error, /Unsupported/);
+
+    const missingKey = await request("/api/v1/ai/providers/missing-key/models", asUser("admin"));
+    assert.equal(missingKey.status, 400);
+    assert.match((await missingKey.json()).error, /requires an API key/);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("ordinary users cannot change their own account status", async () => {
   const response = await request("/api/v1/users/alice", { method: "PATCH", ...asUser("alice", { rowStatus: "ARCHIVED" }) });
   assert.equal(response.status, 403);
