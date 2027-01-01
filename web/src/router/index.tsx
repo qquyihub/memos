@@ -36,6 +36,7 @@ const MemoViews = lazyWithReload(() => import("@/pages/MemoViews"));
 const MemoViewDetail = lazyWithReload(() => import("@/pages/MemoViewDetail"));
 const Spaces = lazyWithReload(() => import("@/pages/Spaces"));
 const SpaceDetail = lazyWithReload(() => import("@/pages/SpaceDetail"));
+const SpaceTimeline = lazyWithReload(() => import("@/pages/SpaceTimeline"));
 const MemoDetail = lazyWithReload(() => import("@/pages/MemoDetail"));
 const NotFound = lazyWithReload(() => import("@/pages/NotFound"));
 const PermissionDenied = lazyWithReload(() => import("@/pages/PermissionDenied"));
@@ -99,13 +100,11 @@ export const routeConfig: RouteObject[] = [
                   { path: Routes.VIEWS, element: <MemoViews /> },
                   { path: `${Routes.VIEWS}/:viewId`, element: <MemoViewDetail /> },
                   { path: Routes.SPACES, element: <Spaces /> },
+                  { path: `${Routes.SPACES}/:spaceUid`, element: <SpaceTimeline /> },
+                  { path: `${Routes.SPACES}/:spaceUid/settings`, element: <SpaceDetail /> },
                 ],
               },
             ],
-          },
-          {
-            element: <RequireAuthRoute />,
-            children: [{ path: `${Routes.SPACES}/:spaceUid`, element: <SpaceDetail /> }],
           },
           { path: "memos/:uid", element: <MemoDetail /> },
           { path: "memos/shares/:token", element: <MemoDetail /> },
