@@ -316,13 +316,22 @@ const SpaceDetail = () => {
           ))}
         </div>
 
+        {/* Shared Space timeline: include all members' readable memos, never one creator only. */}
         {tab === "memos" && (
           <PagedMemoList
             renderer={(memo) => (
-              <MemoView key={`${memo.name}-${memo.updateTime}`} memo={memo} showVisibility showPinned compact showSpace />
+              <MemoView
+                key={`${memo.name}-${memo.updateTime}`}
+                memo={memo}
+                showCreator
+                showVisibility
+                compact
+                showSpace
+              />
             )}
             orderBy="create_time desc"
             filter={`space == ${JSON.stringify(spaceName)}`}
+            showCreator
             showMemoEditor
             defaultSpace={spaceName}
           />

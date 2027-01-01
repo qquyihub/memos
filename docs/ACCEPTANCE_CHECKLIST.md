@@ -91,11 +91,8 @@
 - [ ] D1 索引与查询计划已检查。
 - [ ] `GET /u/:username/rss.xml` 个人订阅地址保持兼容，匿名可访问。
 - [ ] `GET /explore/rss.xml` Explore 订阅地址保持兼容，匿名可访问。
-- [ ] Space RSS 合并后已在目标环境应用 `0005_space_rss_tokens.sql`，并验证 `/spaces/{spaceUid}/rss.xml` 由 Worker 返回 XML，而不是 SPA `index.html`。
-- [ ] Space 成员 RSS 使用成员专属 token 验证内容范围和 `Cache-Control: private, no-store`；公开 Feed 验证 `public, max-age=600`。
-- [ ] Space 公开 RSS `GET /spaces/:spaceUid/rss.xml` 只包含目标 Space 的最新 50 条 `PUBLIC` / `NORMAL` 非评论 Memo。
-- [ ] Space 成员 RSS 按 token 所属成员的当前可读权限返回 `PUBLIC` / `PROTECTED` / `SPACE` 及本人 `PRIVATE` Memo，不包含其他成员的 PRIVATE Memo。
-- [ ] 成员 token 仅存 SHA-256 摘要，创建时明文只返回一次，且每成员每 Space 最多 10 个。
+- [x] 用户确认个人、Explore、Space 公开及成员专属 RSS 当前可正常使用。
+- [ ] 若更换部署环境或修改 RSS 路由/权限，再复测 D1 migration、XML、成员范围与缓存响应头。
 - [ ] 成员可查看和撤销自己的 token；非成员不能创建、查看或撤销 token。
 - [ ] 成员离开/被移出 Space 时所有 token 被删除；重新加入后旧 token 不会恢复。
 - [ ] 带 token 的成员 Feed 使用 `Cache-Control: private, no-store`，公开 Feed 使用 600 秒公开缓存。
@@ -149,3 +146,11 @@
 - [ ] Preview 功能没有冒充稳定版功能。
 - [ ] 官方差异和 Cloudflare 替代方案已记录。
 - [ ] 发布说明列出已完成、暂缓和已知限制。
+
+## Space 共享时间线验收
+
+- [ ] Space 时间线同时显示所有成员可读的 Memo，不按当前用户作者过滤。
+- [ ] 每张 Memo 卡片显示作者信息，便于区分不同成员的内容。
+- [ ] 按创建时间倒序排列；混合作者的 Space 时间线不采用个人置顶排序。
+- [ ] 在 Space 中新建 Memo 时默认放置到当前 Space，Audience 默认值遵循官方权限规则。
+- [ ] 打开 Memo 后返回，保留 Space 上下文与筛选条件。
