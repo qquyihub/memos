@@ -164,3 +164,16 @@
 - [ ] 可从菜单创建 Space，并在创建成功后进入新 Space。
 - [ ] 桌面折叠侧栏和移动端展开导航均可通过鼠标、触摸和键盘使用。
 - [ ] 全局页面（Calendar、Map、Attachments、Inbox、Settings）与当前 Space scope 的保留行为完成后续验收。
+
+
+## Space 时间线与管理页分离（PR #11）
+
+- [ ] `/spaces/:spaceUid` 使用统一 MainLayout，并只展示当前 Space 的共享时间线。
+- [ ] `/spaces/:spaceUid/settings` 独立承载 Space 信息、成员、邀请和 RSS Token 管理。
+- [ ] 从时间线进入设置、从设置返回时间线时，位置切换器持续选中当前 Space。
+- [ ] Space 时间线查询严格限定 `space == spaces/{uid}`，不按 creator 限制。
+- [ ] Space 时间线不显示 Home 专属统计、快捷方式或全局标签。
+- [ ] 新建 Memo 默认放置到当前 Space；Audience 默认值与服务端权限规则一致。
+- [ ] 原有 Space RSS 公开地址、成员专属 token、复制与撤销功能均保留。
+- [ ] 普通成员与管理员分别验证管理操作权限；非成员访问 Space 页面不得泄露信息。
+- [ ] 桌面与移动端检查 MainLayout、时间线、管理页和导航抽屉。
