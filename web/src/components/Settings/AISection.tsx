@@ -200,10 +200,12 @@ const AISection = () => {
   );
   const savedTextGeneration = savedConfig.current.textGeneration;
   const savedTextGenerationProvider = savedConfig.current.providers.find((provider) => provider.id === savedTextGeneration?.providerId);
+  const currentTextGenerationProvider = config.providers.find((provider) => provider.id === savedTextGeneration?.providerId);
   const savedTranscription = savedConfig.current.transcription;
   const savedTranscriptionProvider = savedConfig.current.providers.find((provider) => provider.id === savedTranscription.providerId);
-  const textGenerationUnsaved = !isEqual(config.textGeneration, savedTextGeneration);
-  const transcriptionUnsaved = !isEqual(config.transcription, savedTranscription);
+  const currentTranscriptionProvider = config.providers.find((provider) => provider.id === savedTranscription.providerId);
+  const textGenerationUnsaved = !isEqual(config.textGeneration, savedTextGeneration) || !isEqual(currentTextGenerationProvider, savedTextGenerationProvider);
+  const transcriptionUnsaved = !isEqual(config.transcription, savedTranscription) || !isEqual(currentTranscriptionProvider, savedTranscriptionProvider);
 
   const handleSave = async () => {
     if (saving) return;
