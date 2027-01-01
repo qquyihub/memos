@@ -942,7 +942,8 @@
     "previous-month": "Previous month",
     "next-month": "Next month",
     "today": "Today",
-    "all-memos": "All memos"
+    "all-memos": "All memos",
+    "more-memos": "+{{count}} more"
   },
   "map": {
     "map": "Map"

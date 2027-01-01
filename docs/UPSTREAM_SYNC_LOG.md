@@ -52,6 +52,14 @@
 - No API, D1, migration, or RSS changes.
 - GitHub Actions backend type/security checks, frontend tests and frontend build passed. Cloudflare Workers build/deployment check was still in progress at the latest observation; deployment is not claimed complete.
 
+### 2027-01-01 — Calendar month completeness (PR #16 candidate)
+
+- Replaced the single-page month query (which capped at 1,000 records) with the existing infinite memo query and automatic pagination at 500 records per page.
+- Calendar day cells now show two rows on narrow screens and three on desktop, with a localized `+N more` count for every remaining memo.
+- Added English and Simplified Chinese translations and unit tests for day-preview overflow counts.
+- Place filters from PR #13 / PR #15 are retained in the month query.
+- Pending CI and browser verification; this is a partial Calendar parity increment, not the full upstream responsive CalendarView / time-basis implementation.
+
 ### 2027-01-01 — Creator Place scope (PR #15 candidate)
 
 - Corrected the Places interpretation against upstream 26.10.0: Home is the current user's creator scope, Explore remains the global readable scope, and Space is the shared Space scope.
