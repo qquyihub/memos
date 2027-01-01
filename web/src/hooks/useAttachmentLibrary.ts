@@ -128,11 +128,12 @@ const groupMediaByMonth = (
     }));
 };
 
-export function useAttachmentLibrary(locale: string) {
+export function useAttachmentLibrary(locale: string, spaceName?: string) {
   const t = useTranslate();
   const query = useInfiniteAttachments({
     pageSize: PAGE_SIZE,
     orderBy: "create_time desc",
+    ...(spaceName ? { filter: `space == ${JSON.stringify(spaceName)}` } : {}),
   });
 
   const attachments = useMemo(() => (query.data?.pages ?? []).flatMap((page) => page.attachments), [query.data?.pages]);
