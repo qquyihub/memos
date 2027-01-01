@@ -1,13 +1,13 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import MemoView from "@/components/MemoView/MemoView";
 import MobileHeader from "@/components/MobileHeader";
 import PagedMemoList from "@/components/PagedMemoList";
 import { Button } from "@/components/ui/button";
 import useMediaQuery from "@/hooks/useMediaQuery";
-import { useMemos } from "@/hooks/useMemoQueries";
+import { useInfiniteMemos } from "@/hooks/useMemoQueries";
 import { usePlace } from "@/contexts/PlaceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { buildMemoCreatorFilter } from "@/helpers/resource-names";
@@ -51,8 +51,16 @@ const Calendar = () => {
       ? buildMemoCreatorFilter(currentUser.name)
       : undefined;
   const filter = [dateFilter, placeFilter].filter(Boolean).join(" && ");
-  const { data, isLoading } = useMemos({ state: State.NORMAL, filter, pageSize: 1000, orderBy: "create_time asc" });
-  const memos = data?.memos || [];
+  const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteMemos({
+    state: State.NORMAL,
+    filter,
+    pageSize: 500,
+    orderBy: "create_time asc",
+  });
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+  const memos = useMemo(() => data?.pages.flatMap((page) => page.memos) ?? [], [data?.pages]);
 
   const memosByDay = useMemo(() => {
     const map = new Map<number, Memo[]>();
@@ -151,12 +159,16 @@ const Calendar = () => {
                   </span>
                   {cell.inMonth && (
                     <div className="flex w-full flex-col gap-0.5">
-                      {dayMemos.slice(0, 3).map((memo) => (
+                      {dayMemos.slice(0, md ? 3 : 2).map((memo) => (
                         <span key={memo.name} className="truncate rounded bg-primary/10 px-1 py-0.5 text-[10px] leading-4 text-foreground">
                           {memo.snippet || memo.content || "·"}
                         </span>
                       ))}
-                      {dayMemos.length > 3 && <span className="text-[10px] text-muted-foreground">+{dayMemos.length - 3}</span>}
+                      {dayMemos.length > (md ? 3 : 2) && (
+                        <span className="truncate text-[10px] text-muted-foreground">
+                          {t("calendar.more-memos", { count: dayMemos.length - (md ? 3 : 2) })}
+                        </span>
+                      )}
                     </div>
                   )}
                 </button>
