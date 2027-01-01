@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router-dom";
@@ -23,7 +23,7 @@ describe("global place context", () => {
 
   it("updates the persisted place when the user changes selection", () => {
     const { result } = renderHook(() => usePlace(), { wrapper: createWrapper("/calendar") });
-    result.current.setPlace({ type: "space", spaceName: "spaces/team" });
+    act(() => result.current.setPlace({ type: "space", spaceName: "spaces/team" }));
     expect(result.current.place).toEqual({ type: "space", spaceName: "spaces/team" });
     expect(localStorage.getItem("memos-selected-place")).toBe(JSON.stringify({ type: "space", spaceName: "spaces/team" }));
   });
