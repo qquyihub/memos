@@ -10,7 +10,7 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | `6f4a17f0d36dcde2c1a7af38fb878f892e118a6f`（PR #19 merge 后） |
+| 本仓库 main 检查时 HEAD | `4366cda73f01303f996b52e930c90eaaa7f9d3d7`（PR #20 merge 后） |
 | 本仓库检查日期 | 2027-01-01 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
@@ -70,7 +70,7 @@
 - Added route regressions for access control, sorted/deduplicated model results, authorization headers, Gemini filtering, private endpoint rejection and redirect refusal.
 - Backend typecheck and security tests plus frontend tests/build passed. Cloudflare preview build failed without actionable annotations and was not deployed; the same Cloudflare integration failure is recorded on PR #13, #15 and #17. Merge commit: `6f4a17f0d36dcde2c1a7af38fb878f892e118a6f`. No production deployment, D1 migration or RSS changes.
 
-### 2027-01-01 — AI Provider setting validation and connection checks (PR #20 candidate)
+### 2027-01-01 — AI Provider setting validation and connection checks (PR #20 merged)
 
 - Restricts AI instance setting reads to administrators, matching upstream 26.11.3; ordinary users receive no provider endpoints or configuration.
 - Validates the eight supported provider types, unique IDs, titles, endpoint URLs, required API keys, capability/model references, transcription language and prompt limits.
@@ -78,7 +78,17 @@
 - New or changed external providers are checked through the bounded model-list request before settings are persisted. Unchanged providers are not contacted.
 - Preserves the project's existing Cloudflare Workers AI transcription provider as a built-in extension without pretending it is an upstream BYOK provider.
 - Adds security regressions for admin-only reads, secret preservation, endpoint/key changes and built-in Workers AI compatibility.
-- Pending CI. No D1 schema migration or production deployment.
+- Backend and frontend tests/build passed; PR #20 merged as `4366cda73f01303f996b52e930c90eaaa7f9d3d7`. No D1 schema migration or production deployment.
+
+### 2027-01-01 — Multi-provider AI settings UI and external transcription (PR #21 candidate)
+
+- Replaces the Cloudflare-only settings screen with provider CRUD for the eight catalogued provider types while retaining the existing Cloudflare Workers AI built-in provider.
+- Adds masked-key state, same-connection key reuse, required re-entry when type / endpoint changes, default endpoint guidance, and public endpoint guidance for Ollama on Cloudflare Workers.
+- Adds transcription provider selection, model discovery with manual model entry fallback, language and prompt configuration.
+- Implements OpenAI-compatible multipart transcription and Gemini inline-audio transcription; OpenRouter / OpenAI-compatible endpoints use the OpenAI transcription protocol.
+- Preserves text-generation configuration in settings and clears provider references when deleting or changing a provider that no longer supports the selected capability.
+- Adds Worker request tests for OpenAI-compatible and Gemini transcription, including server-side authorization headers and response parsing.
+- Backend typecheck/security regressions and frontend tests/build passed. Cloudflare Workers preview build failed and reported `Not deployed`; this is consistent with the recurring Cloudflare build-integration failure on earlier PRs and must be resolved separately before deployment. Browser QA remains open. SuggestTags / text-generation execution and Playground remain incomplete. No D1 migration or production deployment.
 
 ## 记录规则
 
