@@ -89,6 +89,10 @@
 - [ ] SuggestTags 每用户每小时最多 30 次；内容不超过 64 KiB，候选标签最多 64 项。
 - [ ] 编辑器仅在 Profile 表示已启用标签建议时显示入口；生成期间禁用重复请求；草稿被修改时不插入过期建议。
 - [ ] 建议标签插入草稿后可正常编辑和保存，不自动提交 Memo。
+- [ ] AI 标签建议 Playground 使用已保存的文本生成 Provider / 模型，未保存配置时明确提示仍使用已保存值。
+- [ ] 标签建议 Playground 关闭时取消请求；展示成功标签、空结果和错误状态。
+- [ ] 转写 Playground 支持麦克风录音与音频文件上传；关闭时取消请求并释放录音流。
+- [ ] Playground 只测试已保存的 Provider 配置，不会误用未保存的表单内容。
 - [ ] AI Provider 类型目录仅管理员可读取，并完整返回 26.11.3 的 8 种类型、默认 endpoint、API Key 规则、API Key 获取链接、本地服务标记和能力。
 - [ ] 未知 Provider 类型不被 UI 或 API 静默当作 OpenAI。
 - [ ] Provider 模型列表 API 仅管理员可访问，按 provider ID 读取已保存配置。

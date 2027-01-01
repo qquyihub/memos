@@ -1,7 +1,7 @@
 import { aiServiceClient } from "@/connect";
 
 export const transcriptionService = {
-  async transcribeFile(file: File, language?: string): Promise<string> {
+  async transcribeFile(file: File, language?: string, signal?: AbortSignal): Promise<string> {
     const content = new Uint8Array(await file.arrayBuffer());
     const response = await aiServiceClient.transcribe({
       audio: {
@@ -13,7 +13,7 @@ export const transcriptionService = {
         contentType: file.type,
       },
       language,
-    });
+    }, { signal });
 
     return response.text;
   },
