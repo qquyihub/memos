@@ -32,7 +32,7 @@
 - 文件上传：可配置单文件大小限制、图片预处理、可切换存储后端
 - 音频录制与 Workers AI 转写（`@cf/openai/whisper`）
 - SSO 身份提供商、个人访问令牌（PAT）、Webhook
-- RSS（用户主页 / Explore）、SSE 实时刷新
+- RSS（用户主页 / Explore / Space 公开与成员专属订阅）、SSE 实时刷新
 - 30+ 语言、亮色 / 暗色主题
 
 ## 技术栈
