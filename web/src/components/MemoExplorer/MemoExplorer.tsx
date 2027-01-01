@@ -6,7 +6,7 @@ import StatisticsView from "../StatisticsView";
 import ShortcutsSection from "./ShortcutsSection";
 import TagsSection from "./TagsSection";
 
-export type MemoExplorerContext = "home" | "explore" | "archived" | "profile";
+export type MemoExplorerContext = "home" | "explore" | "archived" | "profile" | "space";
 
 export interface MemoExplorerFeatures {
   search?: boolean;
@@ -39,6 +39,8 @@ const getDefaultFeatures = (context: MemoExplorerContext): MemoExplorerFeatures 
         shortcuts: false, // Archived doesn't typically use shortcuts
         tags: true,
       };
+    case "space":
+      return { search: true, statistics: false, shortcuts: false, tags: false };
     case "profile":
       return {
         search: true,
