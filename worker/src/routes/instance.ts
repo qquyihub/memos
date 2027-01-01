@@ -239,7 +239,9 @@ function prepareAISettingForWrite(
   const textGenerationInput = readOptionalConfig("textGeneration", "text_generation");
   const transcription = validateAIModelSelection(
     "transcription",
-    transcriptionInput === undefined ? stored.transcription : transcriptionInput,
+    transcriptionInput === undefined
+      ? (nextInput.providers === undefined ? stored.transcription : undefined)
+      : transcriptionInput,
     providers,
   );
   const textGeneration = validateAIModelSelection(
@@ -443,7 +445,8 @@ instanceRoutes.patch("/settings/*", authRequired, async (c) => {
       const message = error instanceof Error ? error.message : "AI provider settings are invalid.";
       const status = message.includes("timed out") ? 504 :
         message.includes("must") || message.includes("requires") || message.includes("unsupported") ||
-        message.includes("references") || message.includes("does not support") || message.includes("rejected its API key")
+        message.includes("references") || message.includes("does not support") || message.includes("rejected its API key") ||
+        message.includes("is required") || message.includes("HTTPS is required")
           ? 400
           : 502;
       return c.json({ error: message }, status);
