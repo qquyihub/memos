@@ -6,6 +6,12 @@ import * as relationDB from "../db/relation";
 import * as reactionDB from "../db/reaction";
 import * as shareDB from "../db/share";
 import * as spaceDB from "../db/space";
+import {
+  getMemoCollectionReadDeniedStatus,
+  getMemoParticipationDeniedStatus,
+  getMemoReadDeniedStatus,
+  getMemoReadDeniedStatusForRequest,
+} from "../auth/memo-access";
 import * as settingDB from "../db/setting";
 import { createErrorBody } from "../error";
 import { deleteCachedKeys, getCachedJson, putCachedJson, sha256Hex } from "../cache";
@@ -204,7 +210,7 @@ function buildMemoSnippet(content: string, limit = 200): string {
   return content.replace(/\s+/g, " ").trim().slice(0, limit);
 }
 
-function formatMemo(memo: memoDB.MemoRow, creatorUsername?: string) {
+function formatMemo(memo: memoDB.MemoRow, creatorUsername?: string, includeSpace = false) {
   const payload = JSON.parse(memo.payload || "{}");
   return {
     name: `memos/${memo.uid}`,
@@ -220,51 +226,8 @@ function formatMemo(memo: memoDB.MemoRow, creatorUsername?: string) {
     snippet: buildMemoSnippet(memo.content),
     ...(payload.parent ? { parent: payload.parent } : {}),
     ...(payload.location ? { location: payload.location } : {}),
-    ...(memo.space_id && memo.space_uid ? { space: `spaces/${memo.space_uid}` } : {}),
+    ...(includeSpace && memo.space_id && memo.space_uid ? { space: `spaces/${memo.space_uid}` } : {}),
   };
-}
-
-function getMemoReadDeniedStatus(
-  memo: Pick<memoDB.MemoRow, "visibility" | "creator_id" | "space_id" | "row_status">,
-  user: UserPayload | undefined,
-  memberSpaceIds: Set<number> = new Set(),
-): 401 | 403 | 404 | undefined {
-  if (memo.row_status === "ARCHIVED" && (!user || (user.id !== memo.creator_id && user.role !== "ADMIN"))) {
-    return 404;
-  }
-  if (user?.role === "ADMIN") {
-    return undefined;
-  }
-  if (memo.visibility === "PUBLIC") {
-    return undefined;
-  }
-  if (memo.visibility === "PROTECTED") {
-    return user ? undefined : 401;
-  }
-  if (memo.visibility === "SPACE") {
-    if (!user) {
-      return 401;
-    }
-    if (user.id === memo.creator_id) {
-      return undefined;
-    }
-    return memo.space_id && memberSpaceIds.has(memo.space_id) ? undefined : 403;
-  }
-  if (memo.visibility === "PRIVATE") {
-    return user && user.id === memo.creator_id ? undefined : user ? 403 : 401;
-  }
-  return 404;
-}
-
-async function getMemoMembershipScope(db: D1Database, memo: memoDB.MemoRow, user: UserPayload | undefined): Promise<Set<number>> {
-  if (!user || memo.visibility !== "SPACE" || !memo.space_id || user.id === memo.creator_id) {
-    return new Set();
-  }
-  return spaceDB.getActiveSpaceIdsForUser(db, user.id);
-}
-
-async function getMemoReadDeniedStatusForRequest(db: D1Database, memo: memoDB.MemoRow, user: UserPayload | undefined) {
-  return getMemoReadDeniedStatus(memo, user, await getMemoMembershipScope(db, memo, user));
 }
 
 function getMemoReadErrorMessage(status: 401 | 403 | 404): string {
@@ -277,8 +240,14 @@ function formatMemoRelationSnippet(
   memo: Pick<memoDB.MemoRow, "uid" | "content" | "visibility" | "creator_id" | "space_id" | "row_status"> | undefined,
   user: UserPayload | undefined,
   memberSpaceIds: Set<number> = new Set(),
+  collectionMode = false,
 ) {
-  if (!memo || getMemoReadDeniedStatus(memo, user, memberSpaceIds)) {
+  const deniedStatus = memo
+    ? collectionMode
+      ? getMemoCollectionReadDeniedStatus(memo, user, memberSpaceIds)
+      : getMemoReadDeniedStatus(memo, user, memberSpaceIds)
+    : 404;
+  if (!memo || deniedStatus) {
     return undefined;
   }
   return { name: `memos/${memo.uid}`, snippet: memo.content.slice(0, 120) };
@@ -396,8 +365,9 @@ async function enrichMemo(db: D1Database, memo: memoDB.MemoRow, creatorUsername?
     getMemoRelations(db, memo.id, user, memberSpaceIds),
     getMemoReactions(db, memo.uid),
   ]);
+  const canSeeSpace = Boolean(user && memo.space_id && (user.id === memo.creator_id || user.role === "ADMIN" || memberSpaceIds.has(memo.space_id)));
   return {
-    ...formatMemo(memo, creatorUsername),
+    ...formatMemo(memo, creatorUsername, canSeeSpace),
     attachments,
     relations,
     reactions,
@@ -550,8 +520,8 @@ async function enrichMemos(db: D1Database, memos: memoDB.MemoRow[], user?: UserP
   const relationsByMemoId = new Map<number, any[]>();
   for (const relation of relationRows) {
     const formattedRelation = {
-      memo: formatMemoRelationSnippet(relationMemoRef(relation, "memo"), user, relationMemberSpaceIds),
-      relatedMemo: formatMemoRelationSnippet(relationMemoRef(relation, "related"), user, relationMemberSpaceIds),
+      memo: formatMemoRelationSnippet(relationMemoRef(relation, "memo"), user, relationMemberSpaceIds, true),
+      relatedMemo: formatMemoRelationSnippet(relationMemoRef(relation, "related"), user, relationMemberSpaceIds, true),
       type: relation.type,
     };
     if (!formattedRelation.memo || !formattedRelation.relatedMemo) {
@@ -577,12 +547,15 @@ async function enrichMemos(db: D1Database, memos: memoDB.MemoRow[], user?: UserP
     reactionsByContentId.set(reaction.content_id, reactions);
   }
 
-  return memos.map((memo) => ({
-    ...formatMemo(memo),
-    attachments: attachmentsByMemoId.get(memo.id) || [],
-    relations: relationsByMemoId.get(memo.id) || [],
-    reactions: reactionsByContentId.get(memo.uid) || [],
-  }));
+  return memos.map((memo) => {
+    const canSeeSpace = Boolean(user && memo.space_id && (user.id === memo.creator_id || user.role === "ADMIN" || relationMemberSpaceIds.has(memo.space_id)));
+    return {
+      ...formatMemo(memo, undefined, canSeeSpace),
+      attachments: attachmentsByMemoId.get(memo.id) || [],
+      relations: relationsByMemoId.get(memo.id) || [],
+      reactions: reactionsByContentId.get(memo.uid) || [],
+    };
+  });
 }
 
 async function invalidateMemoDerivedCaches(cache: KVNamespace | undefined, usernames: Array<string | undefined>) {
@@ -1104,8 +1077,32 @@ memoRoutes.patch("/:id", authRequired, async (c) => {
     updateData.space_id = nextSpaceId;
   }
 
+  const previousSpaceId = memo.space_id ?? null;
+  const spaceChanged = nextSpaceId !== previousSpaceId;
+  if (memo.visibility === "SPACE" && spaceChanged && !visibilityRequested) {
+    return c.json({ code: 3, message: "Moving a SPACE memo requires an explicit visibility update", details: [] }, 400);
+  }
   if (nextVisibility === "SPACE" && nextSpaceId === null) {
     return c.json({ code: 3, message: "SPACE visibility requires a space", details: [] }, 400);
+  }
+  if (visibilityRequested && nextVisibility === "SPACE" && memo.visibility !== "SPACE") {
+    const activeShare = await c.env.DB.prepare(
+      "SELECT 1 AS found FROM memo_share WHERE memo_id = ? AND (expires_ts IS NULL OR expires_ts >= ?) LIMIT 1"
+    ).bind(memo.id, Math.floor(Date.now() / 1000)).first<{ found: number }>();
+    if (activeShare) {
+      return c.json({ code: 9, message: "Revoke active shares before using the SPACE audience", details: [] }, 400);
+    }
+  }
+
+  const lifecycleOnly = Boolean(
+    updateMask && updateMask.size > 0 && spaceChanged &&
+    [...updateMask].every((field) => field === "space" || field === "visibility")
+  );
+  if (memo.space_id !== null && memo.space_id !== undefined && user.role !== "ADMIN") {
+    const isActiveMember = await spaceDB.isActiveSpaceMember(c.env.DB, memo.space_id, user.id);
+    if (!isActiveMember && !lifecycleOnly) {
+      return c.json({ error: "Permission denied" }, 403);
+    }
   }
 
   if (visibilityRequested) updateData.visibility = nextVisibility;
@@ -1243,6 +1240,10 @@ memoRoutes.patch("/:id/relations", authRequired, async (c) => {
   if (memo.creator_id !== user.id && user.role !== "ADMIN") {
     return c.json({ error: "Permission denied" }, 403);
   }
+  const participationDeniedStatus = await getMemoParticipationDeniedStatus(c.env.DB, memo, user);
+  if (participationDeniedStatus) {
+    return c.json({ error: getMemoReadErrorMessage(participationDeniedStatus) }, participationDeniedStatus);
+  }
 
   const body = await c.req.json<{
     relations?: Array<{ memo?: { name?: string }; relatedMemo?: { name?: string }; relatedMemoId?: number; type?: string | number }>;
@@ -1275,10 +1276,25 @@ memoRoutes.post("/:id/comments", authRequired, async (c) => {
   if (deniedStatus) {
     return c.json({ error: getMemoReadErrorMessage(deniedStatus) }, deniedStatus);
   }
+  const participationDeniedStatus = await getMemoParticipationDeniedStatus(c.env.DB, parentMemo, user);
+  if (participationDeniedStatus) {
+    return c.json({ error: getMemoReadErrorMessage(participationDeniedStatus) }, participationDeniedStatus);
+  }
 
   const rawBody = await c.req.json();
   const body = rawBody.comment ?? rawBody;
   const uid = c.req.query("commentId") || generateUid();
+  if (uid === parentMemo.uid) {
+    return c.json({ error: "A memo cannot comment on itself" }, 400);
+  }
+  const visibility = normalizeVisibility(body.visibility);
+  const spaceResult = await resolveMemoSpace(c.env.DB, body.space ?? body.spaceName, user);
+  if ("status" in spaceResult) {
+    return c.json({ code: spaceResult.status === 404 ? 5 : 3, message: spaceResult.message, details: [] }, spaceResult.status);
+  }
+  if (visibility === "SPACE" && spaceResult.spaceId === null) {
+    return c.json({ code: 3, message: "SPACE visibility requires a space", details: [] }, 400);
+  }
   const payload = {
     ...parseMemoPayload(body.content || ""),
     ...(body.location ? { location: body.location } : {}),
@@ -1288,7 +1304,8 @@ memoRoutes.post("/:id/comments", authRequired, async (c) => {
     uid,
     creatorId: user.id,
     content: body.content || "",
-    visibility: body.visibility || parentMemo.visibility,
+    visibility,
+    spaceId: spaceResult.spaceId,
     payload: JSON.stringify({
       ...payload,
       parent: `memos/${parentMemo.uid}`,
@@ -1304,6 +1321,7 @@ memoRoutes.post("/:id/comments", authRequired, async (c) => {
     relatedMemoId: comment.id,
     type: "COMMENT",
   });
+  const createdComment = (await memoDB.getMemoById(c.env.DB, comment.id)) || comment;
 
   if (parentMemo.creator_id !== user.id) {
     const message = JSON.stringify({
@@ -1319,7 +1337,7 @@ memoRoutes.post("/:id/comments", authRequired, async (c) => {
   }
 
   await invalidateMemoDerivedCaches(c.env.CACHE, [user.username]);
-  const enrichedComment = await enrichMemo(c.env.DB, comment, user.username, user);
+  const enrichedComment = await enrichMemo(c.env.DB, createdComment, user.username, user);
   enqueueMemoWebhook(c, "memo.created", comment.creator_id, enrichedComment, user);
   return c.json(enrichedComment);
 });
@@ -1343,7 +1361,7 @@ memoRoutes.get("/:id/comments", authOptional, async (c) => {
   const comments: memoDB.MemoRow[] = [];
   for (const rel of commentRelations) {
     const comment = commentMap.get(rel.related_memo_id);
-    if (comment && !getMemoReadDeniedStatus(comment, user, commentMemberSpaceIds)) comments.push(comment);
+    if (comment && !getMemoCollectionReadDeniedStatus(comment, user, commentMemberSpaceIds)) comments.push(comment);
   }
 
   return c.json({
@@ -1381,6 +1399,10 @@ memoRoutes.post("/:id/reactions", authRequired, async (c) => {
   if (deniedStatus) {
     return c.json({ error: getMemoReadErrorMessage(deniedStatus) }, deniedStatus);
   }
+  const participationDeniedStatus = await getMemoParticipationDeniedStatus(c.env.DB, memo, user);
+  if (participationDeniedStatus) {
+    return c.json({ error: getMemoReadErrorMessage(participationDeniedStatus) }, participationDeniedStatus);
+  }
 
   const body = await c.req.json<{
     reaction?: { reactionType?: string; contentId?: string };
@@ -1417,6 +1439,10 @@ memoRoutes.get("/:id/shares", authRequired, async (c) => {
   if (memo.creator_id !== user.id && user.role !== "ADMIN") {
     return c.json({ error: "Permission denied" }, 403);
   }
+  const participationDeniedStatus = await getMemoParticipationDeniedStatus(c.env.DB, memo, user);
+  if (participationDeniedStatus) {
+    return c.json({ error: getMemoReadErrorMessage(participationDeniedStatus) }, participationDeniedStatus);
+  }
 
   const shares = await shareDB.listShares(c.env.DB, memo.id);
   return c.json({ memoShares: shares.map((s) => formatShare(s, memo.uid)) });
@@ -1431,6 +1457,10 @@ memoRoutes.post("/:id/shares", authRequired, async (c) => {
   if (!memo) return c.json({ error: "Memo not found" }, 404);
   if (memo.creator_id !== user.id && user.role !== "ADMIN") {
     return c.json({ error: "Permission denied" }, 403);
+  }
+  const participationDeniedStatus = await getMemoParticipationDeniedStatus(c.env.DB, memo, user);
+  if (participationDeniedStatus) {
+    return c.json({ error: getMemoReadErrorMessage(participationDeniedStatus) }, participationDeniedStatus);
   }
   if (memo.visibility === "SPACE") {
     return c.json({ code: 9, message: "revoke active shares before using the SPACE audience", details: [] }, 400);
@@ -1464,6 +1494,10 @@ memoRoutes.delete("/:id/shares/:shareId", authRequired, async (c) => {
   if (memo.creator_id !== user.id && user.role !== "ADMIN") {
     return c.json({ error: "Permission denied" }, 403);
   }
+  const participationDeniedStatus = await getMemoParticipationDeniedStatus(c.env.DB, memo, user);
+  if (participationDeniedStatus) {
+    return c.json({ error: getMemoReadErrorMessage(participationDeniedStatus) }, participationDeniedStatus);
+  }
 
   await shareDB.deleteShare(c.env.DB, shareId, memo.id);
   return c.json({});
@@ -1495,6 +1529,10 @@ memoRoutes.patch("/:id/attachments", authRequired, async (c) => {
   if (!memo) return c.json({ error: "Memo not found" }, 404);
   if (memo.creator_id !== user.id && user.role !== "ADMIN") {
     return c.json({ error: "Permission denied" }, 403);
+  }
+  const participationDeniedStatus = await getMemoParticipationDeniedStatus(c.env.DB, memo, user);
+  if (participationDeniedStatus) {
+    return c.json({ error: getMemoReadErrorMessage(participationDeniedStatus) }, participationDeniedStatus);
   }
 
   const body = await c.req.json<{ attachmentIds?: Array<number | string>; attachments?: unknown[] }>();

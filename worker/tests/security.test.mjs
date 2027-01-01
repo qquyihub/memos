@@ -70,7 +70,15 @@ beforeEach(async () => {
 afterEach(() => sqlite.close());
 
 function request(path, options = {}) {
-  return app.request(`https://memos.test${path}`, options, env);
+  // Hono's Cloudflare runtime normally provides this automatically. Supply a
+  // small compatible context in route tests so webhook waitUntil calls work.
+  const executionCtx = {
+    waitUntil(promise) {
+      void Promise.resolve(promise).catch(() => {});
+    },
+    passThroughOnException() {},
+  };
+  return app.request(`https://memos.test${path}`, options, env, executionCtx);
 }
 
 function asUser(username, body) {
@@ -239,10 +247,114 @@ test("public attachments and valid private share links remain accessible anonymo
   const privatePath = addAttachment({ uid: "sharedfile", memoId: 3 });
   sqlite.exec("INSERT INTO memo_share (uid, memo_id, creator_id) VALUES ('validshare', 3, 2)");
   assert.equal((await request(publicPath)).status, 200);
-  assert.equal((await request(privatePath)).status, 403);
+  assert.equal((await request(privatePath)).status, 401);
   const shared = await request(`${privatePath}?share_token=validshare`);
   assert.equal(shared.status, 200);
   assert.equal(shared.headers.get("Cache-Control"), "private, no-store");
   sqlite.exec("UPDATE memo_share SET expires_ts=1 WHERE uid='validshare'");
-  assert.equal((await request(`${privatePath}?share_token=validshare`)).status, 403);
+  assert.equal((await request(`${privatePath}?share_token=validshare`)).status, 401);
+});
+
+
+test("SPACE attachment metadata requires active Space membership", async () => {
+  sqlite.exec("INSERT INTO space (id, uid, title) VALUES (1, 'team', 'Team'); INSERT INTO space_member (space_id, user_id, status, role) VALUES (1, 2, 'ACTIVE', 'USER'); INSERT INTO memo (id, uid, creator_id, content, visibility, space_id) VALUES (4, 'space-metadata', 2, 'space fixture', 'SPACE', 1);");
+  addAttachment({ uid: "space-metadata-file", memoId: 4 });
+  assert.equal((await request("/api/v1/attachments/space-metadata-file")).status, 401);
+  assert.equal((await request("/api/v1/attachments/space-metadata-file", asUser("bob"))).status, 403);
+  assert.equal((await request("/api/v1/attachments/space-metadata-file", asUser("alice"))).status, 200);
+  assert.equal((await request("/api/v1/attachments/space-metadata-file", asUser("admin"))).status, 200);
+});
+
+test("Space placement never grants its former author access to a SPACE-audience memo", async () => {
+  sqlite.exec("INSERT INTO space (id, uid, title) VALUES (1, 'team', 'Team'); INSERT INTO space_member (space_id, user_id, status, role) VALUES (1, 2, 'ACTIVE', 'USER'); INSERT INTO memo (id, uid, creator_id, content, visibility, space_id) VALUES (4, 'former-member-space-memo', 2, 'space fixture', 'SPACE', 1);");
+  const path = addAttachment({ uid: "former-member-space-file", memoId: 4 });
+  assert.equal((await request("/api/v1/memos/former-member-space-memo", asUser("alice"))).status, 200);
+  sqlite.exec("DELETE FROM space_member WHERE space_id=1 AND user_id=2");
+
+  assert.equal((await request("/api/v1/memos/former-member-space-memo", asUser("alice"))).status, 403);
+  assert.equal((await request("/api/v1/attachments/former-member-space-file", asUser("alice"))).status, 403);
+  assert.equal((await request(path, asCookie("alice"))).status, 403);
+  const listed = await request("/api/v1/memos", asUser("alice"));
+  const { memos } = await listed.json();
+  assert.ok(!memos.some((memo) => memo.name === "memos/former-member-space-memo"));
+  const attachmentList = await request("/api/v1/attachments", asUser("alice"));
+  const { attachments } = await attachmentList.json();
+  assert.ok(!attachments.some((attachment) => attachment.name === "attachments/former-member-space-file"));
+});
+
+test("instance administrators can read a Space memo by name but do not inherit Space collection access", async () => {
+  sqlite.exec("INSERT INTO space (id, uid, title) VALUES (1, 'team', 'Team'); INSERT INTO space_member (space_id, user_id, status, role) VALUES (1, 2, 'ACTIVE', 'USER'); INSERT INTO memo (id, uid, creator_id, content, visibility, space_id) VALUES (4, 'admin-point-read', 2, 'space fixture', 'SPACE', 1);");
+  assert.equal((await request("/api/v1/memos/admin-point-read", asUser("admin"))).status, 200);
+  const listed = await request("/api/v1/memos", asUser("admin"));
+  const { memos } = await listed.json();
+  assert.ok(!memos.some((memo) => memo.name === "memos/admin-point-read"));
+});
+
+test("assigned PUBLIC or PROTECTED memos are readable to non-members but do not grant participation or Space metadata", async () => {
+  sqlite.exec("INSERT INTO space (id, uid, title) VALUES (1, 'team', 'Team'); INSERT INTO space_member (space_id, user_id, status, role) VALUES (1, 2, 'ACTIVE', 'USER'); INSERT INTO memo (id, uid, creator_id, content, visibility, space_id) VALUES (4, 'protected-space-memo', 2, 'space fixture', 'PROTECTED', 1);");
+  const filePath = addAttachment({ uid: "protected-space-file", memoId: 4 });
+  const memoResponse = await request("/api/v1/memos/protected-space-memo", asUser("bob"));
+  assert.equal(memoResponse.status, 200);
+  const memo = await memoResponse.json();
+  assert.equal(memo.space, undefined);
+  assert.equal((await request("/api/v1/attachments/protected-space-file", asUser("bob"))).status, 200);
+  assert.equal((await request(filePath, asUser("bob"))).status, 200);
+
+  const comment = await request("/api/v1/memos/protected-space-memo/comments", {
+    method: "POST",
+    ...asUser("bob", { content: "non-member comment" }),
+  });
+  assert.equal(comment.status, 403);
+
+  const reaction = await request("/api/v1/memos/protected-space-memo/reactions", {
+    method: "POST",
+    ...asUser("bob", { reactionType: "LIKE" }),
+  });
+  assert.equal(reaction.status, 403);
+});
+
+test("Space comments keep their own audience and placement instead of inheriting the parent memo", async () => {
+  sqlite.exec("INSERT INTO space (id, uid, title) VALUES (1, 'team', 'Team'); INSERT INTO space_member (space_id, user_id, status, role) VALUES (1, 2, 'ACTIVE', 'USER'); INSERT INTO memo (id, uid, creator_id, content, visibility, space_id) VALUES (4, 'space-parent', 2, 'space parent', 'SPACE', 1);");
+
+  const privateComment = await request("/api/v1/memos/space-parent/comments", {
+    method: "POST",
+    ...asUser("alice", { content: "independent private comment" }),
+  });
+  assert.equal(privateComment.status, 200);
+  const privateMemo = await privateComment.json();
+  assert.equal(privateMemo.visibility, "PRIVATE");
+  assert.equal(privateMemo.space, undefined);
+
+  const spaceComment = await request("/api/v1/memos/space-parent/comments", {
+    method: "POST",
+    ...asUser("alice", { content: "explicit Space comment", visibility: "SPACE", space: "spaces/team" }),
+  });
+  assert.equal(spaceComment.status, 200);
+  const sharedMemo = await spaceComment.json();
+  assert.equal(sharedMemo.visibility, "SPACE");
+  assert.equal(sharedMemo.space, "spaces/team");
+  const commentUid = sharedMemo.name.split("/").pop();
+  const stored = sqlite.prepare("SELECT space_id FROM memo WHERE uid=?").get(commentUid);
+  assert.equal(stored.space_id, 1);
+});
+
+test("a removed author may withdraw a SPACE memo but cannot edit its content in place", async () => {
+  sqlite.exec("INSERT INTO space (id, uid, title) VALUES (1, 'team', 'Team'); INSERT INTO space_member (space_id, user_id, status, role) VALUES (1, 2, 'ACTIVE', 'USER'); INSERT INTO memo (id, uid, creator_id, content, visibility, space_id) VALUES (4, 'withdraw-space-memo', 2, 'space fixture', 'SPACE', 1);");
+  sqlite.exec("DELETE FROM space_member WHERE space_id=1 AND user_id=2");
+
+  const edit = await request("/api/v1/memos/withdraw-space-memo?updateMask=content", {
+    method: "PATCH",
+    ...asUser("alice", { content: "unauthorized edit" }),
+  });
+  assert.equal(edit.status, 403);
+  assert.equal(sqlite.prepare("SELECT content FROM memo WHERE id=4").get().content, "space fixture");
+
+  const withdraw = await request("/api/v1/memos/withdraw-space-memo?updateMask=space%2Cvisibility", {
+    method: "PATCH",
+    ...asUser("alice", { space: null, visibility: "PUBLIC" }),
+  });
+  assert.equal(withdraw.status, 200);
+  const stored = sqlite.prepare("SELECT visibility, space_id FROM memo WHERE id=4").get();
+  assert.equal(stored.visibility, "PUBLIC");
+  assert.equal(stored.space_id, null);
 });

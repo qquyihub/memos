@@ -4,6 +4,10 @@ import { authOptional, authRequired } from "../middleware/auth";
 import { createErrorBody } from "../error";
 import { deleteCachedKeys } from "../cache";
 import {
+  getMemoParticipationDeniedStatus,
+  getMemoReadDeniedStatusForRequest,
+} from "../auth/memo-access";
+import {
   appendUniqueSuffix,
   createStorageBackend,
   deleteStoredObjects,
@@ -69,14 +73,18 @@ async function resolveWritableMemoId(db: D1Database, user: UserPayload, memoName
 
   const memoToken = String(memoName);
   const uid = memoToken.startsWith("memos/") ? memoToken.slice("memos/".length) : memoToken;
-  const memo = await db.prepare("SELECT id, creator_id FROM memo WHERE uid = ? OR id = ?")
+  const memo = await db.prepare("SELECT id, creator_id, visibility, space_id, row_status FROM memo WHERE uid = ? OR id = ?")
     .bind(uid, Number(uid) || 0)
-    .first<{ id: number; creator_id: number }>();
+    .first<{ id: number; creator_id: number; visibility: string; space_id: number | null; row_status: string }>();
   if (!memo) {
     return { error: "Memo not found", status: 404 };
   }
   if (memo.creator_id !== user.id && user.role !== "ADMIN") {
     return { error: "Permission denied", status: 403 };
+  }
+  const participationDeniedStatus = await getMemoParticipationDeniedStatus(db, memo, user);
+  if (participationDeniedStatus) {
+    return { error: participationDeniedStatus === 404 ? "Memo not found" : "Permission denied", status: participationDeniedStatus === 404 ? 404 : 403 };
   }
   return { memoId: memo.id };
 }
@@ -149,24 +157,25 @@ async function findMemoUids(db: D1Database, attachments: AttachmentRow[]): Promi
   return memoUids;
 }
 
-async function getAttachmentReadDeniedStatus(db: D1Database, att: AttachmentRow, user: UserPayload | undefined): Promise<401 | 403 | undefined> {
+async function getAttachmentReadDeniedStatus(db: D1Database, att: AttachmentRow, user: UserPayload | undefined): Promise<401 | 403 | 404 | undefined> {
   if (!att.memo_id) {
     return user && (att.creator_id === user.id || user.role === "ADMIN") ? undefined : 403;
   }
 
-  const memo = await db.prepare("SELECT visibility, creator_id FROM memo WHERE id = ?")
+  const memo = await db.prepare("SELECT visibility, creator_id, space_id, row_status FROM memo WHERE id = ?")
     .bind(att.memo_id)
-    .first<{ visibility: string; creator_id: number }>();
-  if (!memo) {
-    return user && (att.creator_id === user.id || user.role === "ADMIN") ? undefined : 403;
-  }
-  if (memo.visibility === "PRIVATE" && (!user || user.id !== memo.creator_id)) {
-    return 403;
-  }
-  if (memo.visibility === "PROTECTED" && !user) {
-    return 401;
-  }
-  return undefined;
+    .first<{ visibility: string; creator_id: number; space_id: number | null; row_status: string }>();
+  if (!memo) return 404;
+  return getMemoReadDeniedStatusForRequest(db, memo, user);
+}
+
+async function getAttachmentWriteDeniedStatus(db: D1Database, att: AttachmentRow, user: UserPayload): Promise<401 | 403 | 404 | undefined> {
+  if (!att.memo_id) return undefined;
+  const memo = await db.prepare("SELECT visibility, creator_id, space_id, row_status FROM memo WHERE id = ?")
+    .bind(att.memo_id)
+    .first<{ visibility: string; creator_id: number; space_id: number | null; row_status: string }>();
+  if (!memo) return undefined;
+  return getMemoParticipationDeniedStatus(db, memo, user);
 }
 
 const SHORT_ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -306,11 +315,33 @@ attachmentRoutes.get("/", authRequired, async (c) => {
     try { offset = Number(atob(pageToken)); } catch {}
   }
 
-  const whereConditions = ["creator_id = ?"];
-  const params: (string | number | null)[] = [user.id];
+  const whereConditions = [`
+    (
+      (attachment.memo_id IS NULL AND attachment.creator_id = ?)
+      OR EXISTS (
+        SELECT 1 FROM memo m
+        WHERE m.id = attachment.memo_id
+          AND m.row_status = 'NORMAL'
+          AND (
+            m.visibility IN ('PUBLIC', 'PROTECTED')
+            OR (m.visibility = 'PRIVATE' AND m.creator_id = ?)
+            OR (m.visibility = 'SPACE' AND EXISTS (
+              SELECT 1
+              FROM space_member sm
+              JOIN user sm_user ON sm_user.id = sm.user_id AND sm_user.row_status = 'NORMAL'
+              WHERE sm.space_id = m.space_id
+                AND sm.user_id = ?
+                AND sm.status = 'ACTIVE'
+                AND sm.role IN ('ADMIN', 'USER')
+            ))
+          )
+      )
+    )
+  `];
+  const params: (string | number | null)[] = [user.id, user.id, user.id];
 
   if (filter.includes("memo_id == null") || filter.includes("memo == null")) {
-    whereConditions.push("(memo_id IS NULL OR memo_id NOT IN (SELECT id FROM memo))");
+    whereConditions.push("attachment.memo_id IS NULL");
   }
 
   const whereClause = `WHERE ${whereConditions.join(" AND ")}`;
@@ -343,7 +374,8 @@ attachmentRoutes.get("/:id", authOptional, async (c) => {
   if (!att) return c.json({ error: "Not found" }, 404);
   const deniedStatus = await getAttachmentReadDeniedStatus(c.env.DB, att, c.get("user"));
   if (deniedStatus) {
-    return c.json({ error: deniedStatus === 401 ? "Authentication required" : "Permission denied" }, deniedStatus);
+    const message = deniedStatus === 401 ? "Authentication required" : deniedStatus === 404 ? "Memo not found" : "Permission denied";
+    return c.json({ error: message }, deniedStatus);
   }
   return c.json(formatAttachment(att, await findMemoUidById(c.env.DB, att.memo_id)));
 });
@@ -358,6 +390,10 @@ attachmentRoutes.patch("/:id", authRequired, async (c) => {
   if (!att) return c.json({ error: "Not found" }, 404);
   if (att.creator_id !== user.id && user.role !== "ADMIN") {
     return c.json({ error: "Permission denied" }, 403);
+  }
+  const writeDeniedStatus = await getAttachmentWriteDeniedStatus(c.env.DB, att, user);
+  if (writeDeniedStatus) {
+    return c.json({ error: writeDeniedStatus === 404 ? "Memo not found" : "Permission denied" }, writeDeniedStatus);
   }
 
   const updates: string[] = [];
@@ -392,6 +428,10 @@ attachmentRoutes.delete("/:id", authRequired, async (c) => {
   if (att.creator_id !== user.id && user.role !== "ADMIN") {
     return c.json({ error: "Permission denied" }, 403);
   }
+  const writeDeniedStatus = await getAttachmentWriteDeniedStatus(c.env.DB, att, user);
+  if (writeDeniedStatus) {
+    return c.json({ error: writeDeniedStatus === 404 ? "Memo not found" : "Permission denied" }, writeDeniedStatus);
+  }
 
   await deleteStoredObjects(c.env, c.env.DB, [att]);
 
@@ -408,7 +448,12 @@ attachmentActionRoutes.post("/attachments\\:batchDelete", authRequired, async (c
   const body = await c.req.json<{ ids?: Array<number | string>; names?: string[] }>();
 
   const attachments = await findAttachmentsByTokens(c.env.DB, (body.names || body.ids || []).map(String));
-  const deletableAttachments = attachments.filter((att) => att.creator_id === user.id || user.role === "ADMIN");
+  const candidates = attachments.filter((att) => att.creator_id === user.id || user.role === "ADMIN");
+  const deletableAttachments: AttachmentRow[] = [];
+  for (const att of candidates) {
+    const writeDeniedStatus = await getAttachmentWriteDeniedStatus(c.env.DB, att, user);
+    if (!writeDeniedStatus) deletableAttachments.push(att);
+  }
 
   await deleteStoredObjects(c.env, c.env.DB, deletableAttachments);
 
