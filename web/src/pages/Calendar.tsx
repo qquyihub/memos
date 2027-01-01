@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/v1/common_pb";
 import type { Memo } from "@/types/proto/api/v1/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
-import { getCalendarDayPreview } from "./calendar-utils";
+import { getCalendarDayPreview, getLocalCalendarDayRange } from "./calendar-utils";
 
 function getMonthRange(year: number, month: number) {
   const start = new Date(year, month, 1);
@@ -100,10 +100,9 @@ const Calendar = () => {
   });
   const prevMonth = new Date(year, month - 1, 1);
   const nextMonth = new Date(year, month + 1, 1);
-  const selectedDayStart = selectedDate ? selectedDate.getTime() / 1000 : 0;
-  const selectedDayEnd = selectedDate
-    ? new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() + 1).getTime() / 1000
-    : 0;
+  const selectedDayRange = selectedDate ? getLocalCalendarDayRange(selectedDate) : { startSeconds: 0, endSeconds: 0 };
+  const selectedDayStart = selectedDayRange.startSeconds;
+  const selectedDayEnd = selectedDayRange.endSeconds;
   const monthValue = `${year}-${String(month + 1).padStart(2, "0")}`;
   const weekdayLabels = Array.from({ length: 7 }, (_, index) =>
     new Date(2024, 0, 7 + index).toLocaleDateString(undefined, { weekday: "short" }),
