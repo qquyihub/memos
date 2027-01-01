@@ -166,6 +166,18 @@
 - [ ] 全局页面（Calendar、Map、Attachments、Inbox、Settings）与当前 Space scope 的保留行为完成后续验收。
 
 
+## 全局 Place 上下文（PR #13 candidate）
+
+- [ ] 从 Place Switcher 选择 Home、Explore 或 Space 后，选择状态在 Calendar、Map、Attachments 之间保持。
+- [ ] 刷新 Calendar、Map、Attachments 页面后仍恢复所选 Place。
+- [ ] Calendar 月视图和单日列表均按当前 Space 过滤，不混入其他 Space 或全局 Memo。
+- [ ] Map 仅显示当前 Space 中可见且带位置的 Memo；非 Space Place 保持原有全局行为。
+- [ ] Attachment Library 的 Space 过滤由 Worker 服务端执行，不能仅依赖前端过滤。
+- [ ] 附件过滤继续执行原有 Memo Audience 与 Space membership 授权；非成员只能看到其本来有权读取的 PUBLIC/PROTECTED Memo 附件。
+- [ ] 畸形 Space filter 被拒绝；Space UID 通过 SQL 参数绑定，不得拼接到 SQL。
+- [ ] Home / Explore 选择会清除旧 Space scope；切换 Space 后各页面查询缓存按过滤条件隔离。
+- [ ] RSS 个人、Explore、Space 公开与成员专属订阅在本次变更后继续可用。
+
 ## Space 时间线与管理页分离（PR #11）
 
 - [ ] `/spaces/:spaceUid` 使用统一 MainLayout，并只展示当前 Space 的共享时间线。
