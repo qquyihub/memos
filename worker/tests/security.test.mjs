@@ -110,7 +110,7 @@ test("AI provider API keys are write-only for admins and ordinary users", async 
       endpoint: "https://ai.example.test/v1",
       apiKey: "sk-secret-provider-key",
       apiKeySet: false,
-      apiKeyHint: "",
+      apiKeyHint: "sk-secret-provider-key",
     }],
     transcription: {
       providerId: "provider-1",
@@ -131,7 +131,8 @@ test("AI provider API keys are write-only for admins and ordinary users", async 
     const directProvider = directBody.aiSetting.providers[0];
     assert.equal(directProvider.apiKey, "");
     assert.equal(directProvider.apiKeySet, true);
-    assert.equal(directProvider.apiKeyHint, "configured");
+    assert.equal(directProvider.apiKeyHint, "sk-s…r-key");
+    assert.equal(JSON.stringify(directBody).includes("sk-secret-provider-key"), false);
     assert.equal(JSON.stringify(directBody).includes("sk-secret-provider-key"), false);
 
   }
