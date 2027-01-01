@@ -401,7 +401,7 @@ const SUGGEST_TAGS_MAX_CANDIDATE_BYTES = 256;
 const SUGGEST_TAGS_MAX_PER_HOUR = 30;
 
 function isSuggestionTagChar(char: string): boolean {
-  return /[\\p{L}\\p{N}\\p{S}]/u.test(char) || char === "_" || char === "-" || char === "/" || char === "&";
+  return /[\p{L}\p{N}\p{S}]/u.test(char) || char === "_" || char === "-" || char === "/" || char === "&";
 }
 
 function isValidSuggestionTag(tag: string): boolean {
@@ -410,7 +410,7 @@ function isValidSuggestionTag(tag: string): boolean {
 }
 
 function extractDraftTags(content: string): string[] {
-  const source = content.replace(/```[\\s\\S]*?```/g, " ").replace(/`[^`\\n]*`/g, " ");
+  const source = content.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
   const chars = [...source];
   const tags = new Set<string>();
   for (let i = 0; i < chars.length; i++) {
@@ -430,12 +430,12 @@ function parseSuggestedTags(
   existing: string[],
 ): string[] {
   let raw: unknown;
-  const cleaned = generated.replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "").trim();
+  const cleaned = generated.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
   try {
     const parsed = JSON.parse(cleaned);
     raw = Array.isArray(parsed) ? parsed : parsed?.tags;
   } catch {
-    raw = cleaned.split(/[\\n,]+/).map((item) => item.replace(/^[-*]\\s*/, "").trim());
+    raw = cleaned.split(/[\n,]+/).map((item) => item.replace(/^[-*]\s*/, "").trim());
   }
   if (!Array.isArray(raw)) return [];
 
