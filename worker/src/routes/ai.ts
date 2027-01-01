@@ -409,16 +409,20 @@ aiRoutes.post("/ai\\:transcribe", authRequired, async (c) => {
   }
 
   let response: Response;
+  const timeoutSignal = AbortSignal.timeout(60_000);
   try {
     response = await fetch(requestURL, {
       method: "POST",
       headers,
       body: requestBody,
       redirect: "manual",
-      signal: AbortSignal.timeout(60_000),
+      signal: timeoutSignal,
     });
-  } catch (error) {
-    return c.json({ error: "Could not reach the configured transcription provider" }, 502);
+  } catch {
+    return c.json(
+      { error: timeoutSignal.aborted ? "Transcription provider request timed out" : "Could not reach the configured transcription provider" },
+      timeoutSignal.aborted ? 504 : 502,
+    );
   }
 
   if (response.status >= 300 && response.status < 400) {
@@ -431,6 +435,10 @@ aiRoutes.post("/ai\\:transcribe", authRequired, async (c) => {
     return c.json({ error: "Transcription provider failed (HTTP " + response.status + ")" }, 502);
   }
 
+  const responseLength = Number(response.headers.get("content-length") || 0);
+  if (responseLength > 1_048_576) {
+    return c.json({ error: "Transcription provider response is too large" }, 502);
+  }
   const responseText = await response.text();
   if (new TextEncoder().encode(responseText).byteLength > 1_048_576) {
     return c.json({ error: "Transcription provider response is too large" }, 502);
