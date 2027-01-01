@@ -5,7 +5,7 @@
 ## 1. 页面与视觉
 
 - [ ] 主导航结构与官方一致，Home / Explore / Spaces 位置清晰。
-- [ ] 账户入口包含 Inbox、Archived、Settings、主题、语言和退出。
+- [x] 账户菜单包含 Inbox、Archived、Settings、主题、语言和退出；Inbox 已从主导航移入账户菜单（PR #12），仍需完成桌面/移动端视觉验收。
 - [ ] Sidebar 在桌面支持预期的展开、收缩和宽度变化。
 - [ ] 移动端使用可操作的导航抽屉，弹层不溢出视口。
 - [ ] Home / Explore 时间线的容器宽度、卡片间距和排序已核对。
