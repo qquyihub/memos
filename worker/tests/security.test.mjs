@@ -173,6 +173,65 @@ test("AI provider API keys are write-only and AI settings are admin-only", async
   }
 });
 
+test("legacy Cloudflare Workers AI transcription remains usable without a BYOK API key", async () => {
+  sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
+    "instance/settings/AI",
+    JSON.stringify({
+      providers: [{
+        id: "cloudflare-ai",
+        title: "Cloudflare Workers AI",
+        type: 1,
+        endpoint: "",
+        apiKey: "",
+      }],
+      transcription: {
+        providerId: "cloudflare-ai",
+        model: "@cf/openai/whisper",
+        language: "",
+        prompt: "",
+      },
+    }),
+  );
+
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ data: [] }), { status: 200 });
+  };
+  try {
+    const response = await request("/api/v1/instance/settings/AI", {
+      method: "PATCH",
+      ...asUser("admin", {
+        setting: {
+          name: "instance/settings/AI",
+          aiSetting: {
+            providers: [{
+              id: "cloudflare-ai",
+              title: "Cloudflare Workers AI",
+              type: 1,
+              endpoint: "",
+              apiKey: "",
+            }],
+            transcription: {
+              providerId: "cloudflare-ai",
+              model: "@cf/openai/whisper",
+              language: "",
+              prompt: "",
+            },
+          },
+        },
+      }),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(calls, 0);
+    const saved = JSON.parse(sqlite.prepare("SELECT value FROM system_setting WHERE name = 'instance/settings/AI'").get().value);
+    assert.equal(saved.transcription.providerId, "cloudflare-ai");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("AI provider updates preserve an unchanged key but require a new key when the connection changes", async () => {
   sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
     "instance/settings/AI",
