@@ -404,8 +404,8 @@
       "provider-title": "Provider 名稱",
       "provider-title-required": "Provider 名稱不可為空。",
       "provider-type": "Provider 類型",
-      "transcription-model-help": "可從 Provider 的模型清單中選擇，也可以手動輸入模型 ID。請填寫該服務支援的語音轉寫模型。
-      "key-reentry": "Provider 類型或 endpoint 已變更，請重新輸入 API Key。
+      "transcription-model-help": "可從 Provider 的模型清單中選擇，也可以手動輸入模型 ID。請填寫該服務支援的語音轉寫模型。",
+      "key-reentry": "Provider 類型或 endpoint 已變更，請重新輸入 API Key。",
       "provider-type-openai": "OpenAI 相容介面",
       "provider-type-anthropic-compatible": "Anthropic 相容介面",
       "provider-type-required": "請選擇 Provider 類型。",
