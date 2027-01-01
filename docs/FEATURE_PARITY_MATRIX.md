@@ -1,6 +1,6 @@
 # 官方功能对齐矩阵
 
-- 盘点日期：2027-01-01（已核查 PR #4–#10 合并后的 main）
+- 盘点日期：2027-01-01（已核查 PR #4–#11 合并后的 main）
 - 稳定目标：usememos/memos 26.11.3
 - Preview 参考：26.12.0-rc.2
 - 本文件记录当前分支检查结果；“已有基础”不等于已通过官方行为验收。
@@ -20,7 +20,7 @@
 
 | 模块 | 官方目标行为 | 本仓库当前证据 | 状态 | 优先级 | 验收重点 |
 |---|---|---|---|---|---|
-| 主导航 | 统一侧栏、位置切换、账户入口 | web/src/components/Navigation.tsx、NavigationDrawer.tsx、PlaceSwitcher.tsx | 部分对齐 | P1 | 已加入 Home / Explore / Space 位置菜单，Space 时间线与管理页共享布局；账户入口整合和完整响应式验收仍待完成 |
+| 主导航 | 统一侧栏、位置切换、账户入口 | web/src/components/Navigation.tsx、NavigationDrawer.tsx、PlaceSwitcher.tsx | 部分对齐 | P1 | 已加入 Home / Explore / Space 位置菜单；Inbox 已移入账户菜单，Space 时间线与管理页共享布局；完整响应式验收仍待完成 |
 | Home 时间线 | 按用户范围加载 Memo、置顶与过滤 | web/src/pages/Home.tsx、PagedMemoList | 已有基础 | P1 | 排序、分页、筛选、空状态 |
 | Explore | 公开内容时间线 | web/src/pages/Explore.tsx、公开 Memo API | 已有基础 | P1 | 公开范围、作者、稳定排序 |
 | 笔记编辑器 | 草稿、自动保存、快捷键、Slash、Audience、附件 | web/src/components/MemoEditor | 部分对齐 | P1 | 编辑状态、草稿恢复、键盘、附件顺序 |
