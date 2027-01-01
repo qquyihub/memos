@@ -65,7 +65,7 @@ async function getRequestToken(): Promise<string | null> {
   return token;
 }
 
-export async function apiRequest<T>(method: string, path: string, body?: unknown, options?: { isFormData?: boolean }): Promise<T> {
+export async function apiRequest<T>(method: string, path: string, body?: unknown, options?: { isFormData?: boolean; signal?: AbortSignal }): Promise<T> {
   const token = await getRequestToken();
   const headers: Record<string, string> = {};
 
@@ -88,6 +88,7 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
     headers,
     body: reqBody,
     credentials: "include",
+    signal: options?.signal,
   });
 
   if (resp.status === 401 && token) {
@@ -101,6 +102,7 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
           headers,
           body: reqBody,
           credentials: "include",
+          signal: options?.signal,
         });
       }
     } catch {
