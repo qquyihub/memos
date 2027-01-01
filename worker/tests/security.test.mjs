@@ -185,6 +185,117 @@ test("AI provider type catalog is available only to administrators and matches 2
   assert.ok(providerTypes[2].capabilities.every((capability) => capability.kind !== "TRANSCRIPTION"));
 });
 
+test("AI provider model listing is admin-only, sorted, bounded and does not follow redirects", async () => {
+  sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
+    "instance/settings/AI",
+    JSON.stringify({
+      providers: [{
+        id: "openai-main",
+        title: "OpenAI",
+        type: 1,
+        endpoint: "https://api.example.com/v1",
+        apiKey: "sk-provider-secret",
+      }],
+    }),
+  );
+
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (input, init) => {
+    captured = { url: String(input), init };
+    return new Response(JSON.stringify({
+      data: [{ id: "zeta-model" }, { id: "alpha-model" }, { id: "alpha-model" }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  try {
+    const anonymous = await request("/api/v1/ai/providers/openai-main/models");
+    assert.equal(anonymous.status, 401);
+    const forbidden = await request("/api/v1/ai/providers/openai-main/models", asUser("alice"));
+    assert.equal(forbidden.status, 403);
+
+    const response = await request("/api/v1/ai/providers/openai-main/models", asUser("admin"));
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).models, ["alpha-model", "zeta-model"]);
+    assert.equal(captured.url, "https://api.example.com/v1/models");
+    assert.equal(captured.init.redirect, "manual");
+    assert.equal(captured.init.headers.get("Authorization"), "Bearer sk-provider-secret");
+    assert.equal(captured.init.headers.has("Cookie"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("AI provider model listing rejects private endpoints and never follows provider redirects", async () => {
+  sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
+    "instance/settings/AI",
+    JSON.stringify({
+      providers: [
+        { id: "local", title: "Local", type: 6, endpoint: "http://127.0.0.1:11434/v1", apiKey: "" },
+        { id: "redirect", title: "Redirect", type: 1, endpoint: "https://api.example.com/v1", apiKey: "sk-provider-secret" },
+      ],
+    }),
+  );
+
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response("", { status: 302, headers: { Location: "https://attacker.example/collect" } });
+  };
+
+  try {
+    const local = await request("/api/v1/ai/providers/local/models", asUser("admin"));
+    assert.equal(local.status, 400);
+    assert.match((await local.json()).error, /private network/);
+    assert.equal(calls, 0);
+
+    const redirected = await request("/api/v1/ai/providers/redirect/models", asUser("admin"));
+    assert.equal(redirected.status, 502);
+    assert.match((await redirected.json()).error, /redirected/);
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("AI provider model listing supports Gemini model filtering and API-key header", async () => {
+  sqlite.prepare("INSERT INTO system_setting (name, value) VALUES (?, ?)").run(
+    "instance/settings/AI",
+    JSON.stringify({
+      providers: [{
+        id: "gemini-main",
+        title: "Gemini",
+        type: 2,
+        endpoint: "",
+        apiKey: "gemini-secret",
+      }],
+    }),
+  );
+
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (input, init) => {
+    captured = { url: String(input), init };
+    return new Response(JSON.stringify({
+      models: [
+        { name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"] },
+        { name: "models/text-embedding-004", supportedGenerationMethods: ["embedContent"] },
+      ],
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  try {
+    const response = await request("/api/v1/ai/providers/gemini-main/models", asUser("admin"));
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).models, ["gemini-2.5-flash"]);
+    assert.equal(captured.url, "https://generativelanguage.googleapis.com/v1beta/models");
+    assert.equal(captured.init.headers.get("x-goog-api-key"), "gemini-secret");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("ordinary users cannot change their own account status", async () => {
   const response = await request("/api/v1/users/alice", { method: "PATCH", ...asUser("alice", { rowStatus: "ARCHIVED" }) });
   assert.equal(response.status, 403);
