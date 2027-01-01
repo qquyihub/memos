@@ -19,8 +19,8 @@
 
 | 日期 | 上游版本 / SHA | 本地分支 / PR | 同步范围 | 测试结果 | 结论 |
 |---|---|---|---|---|---|
-| 2027-01-01 | 26.11.3 / Release tag | docs/upstream-parity-plan-2027-01 | 建立基线、功能矩阵和工程规范 | 文档审查 | 计划启动 |
-| 待填写 | | | | | |
+| 2027-01-01 | 26.11.3 / Release tag | docs/upstream-parity-plan-2027-01 → PR #3 | 建立基线、功能矩阵和工程规范 | 文档审查 | 已合并 |
+| 2027-01-01 | 26.11.3 / `09a874553a767d0b627c430b896809cf4cf8c3e6` | `fix/p0-space-access-parity-2027-01` / PR pending | 统一 Memo audience、Space membership、评论/反应参与、附件读写与集合过滤；增加 former-member、admin point-read、independent comment regression tests | CI pending | 实施中 |
 
 ## 记录规则
 

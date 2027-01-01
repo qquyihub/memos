@@ -5,7 +5,7 @@ import { authOptional } from "../middleware/auth";
 import { verifyRefreshToken } from "../auth/jwt";
 import { findActiveUserPayload } from "../auth/user";
 import * as shareDB from "../db/share";
-import * as spaceDB from "../db/space";
+import { getMemoReadDeniedStatusForRequest } from "../auth/memo-access";
 import { createStorageBackend, getStorageConfig, normalizeStorageType } from "../storage";
 
 type FileApp = { Bindings: Env; Variables: { user: UserPayload } };
@@ -132,45 +132,27 @@ fileRoutes.get("/attachments/:uid/:filename", authOptional, async (c) => {
   let cacheControl = "private, no-store";
   let hasShareAccess = await hasValidShareTokenForAttachment(c.env.DB, c.req.query("share_token") || c.req.query("shareToken"), att.memo_id);
 
-  // Check visibility via memo
+  // Check visibility via memo. Share tokens are a capability for exactly one
+  // memo, but a SPACE-audience memo can never be shared.
   if (att.memo_id) {
     const memo = await c.env.DB.prepare(
-      "SELECT visibility, creator_id, space_id FROM memo WHERE id = ?"
-    ).bind(att.memo_id).first<{ visibility: string; creator_id: number; space_id: number | null }>();
+      "SELECT visibility, creator_id, space_id, row_status FROM memo WHERE id = ?"
+    ).bind(att.memo_id).first<{ visibility: string; creator_id: number; space_id: number | null; row_status: string }>();
 
-    if (memo) {
-      // Shares never apply to memos placed in a Space audience.
-      if (memo.visibility === "SPACE") {
-        hasShareAccess = false;
-      }
-      if (!hasShareAccess) {
-        const user = await resolveUserFromRequest(c);
-        if (memo.visibility === "PRIVATE" && (!user || user.id !== memo.creator_id)) {
-          return c.json({ error: "Permission denied" }, 403);
-        }
-        if (memo.visibility === "PROTECTED" && !user) {
-          return c.json({ error: "Authentication required" }, 401);
-        }
-        if (memo.visibility === "SPACE") {
-          if (!user) {
-            return c.json({ error: "Authentication required" }, 401);
-          }
-          const allowed =
-            user.id === memo.creator_id ||
-            user.role === "ADMIN" ||
-            (memo.space_id !== null && (await spaceDB.isActiveSpaceMember(c.env.DB, memo.space_id, user.id)));
-          if (!allowed) {
-            return c.json({ error: "Permission denied" }, 403);
-          }
-        }
-        if (memo.visibility === "PUBLIC") {
-          cacheControl = "public, max-age=31536000, immutable";
-        }
-      }
-    } else {
+    if (!memo) return c.notFound();
+    if (memo.visibility === "SPACE") {
+      hasShareAccess = false;
+    }
+
+    if (!hasShareAccess) {
       const user = await resolveUserFromRequest(c);
-      if (!user || (user.id !== att.creator_id && user.role !== "ADMIN")) {
-        return c.json({ error: "Permission denied" }, 403);
+      const deniedStatus = await getMemoReadDeniedStatusForRequest(c.env.DB, memo, user);
+      if (deniedStatus) {
+        const message = deniedStatus === 401 ? "Authentication required" : deniedStatus === 404 ? "Memo not found" : "Permission denied";
+        return c.json({ error: message }, deniedStatus);
+      }
+      if (memo.visibility === "PUBLIC") {
+        cacheControl = "public, max-age=31536000, immutable";
       }
     }
   } else {

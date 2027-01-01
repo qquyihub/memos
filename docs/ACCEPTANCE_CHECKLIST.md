@@ -42,9 +42,11 @@
 - [ ] 成员角色和状态正确。
 - [ ] Space 页面显示符合官方语义的共享时间线。
 - [ ] 成员能读到其有权查看的空间 Memo。
-- [ ] 非成员不能读取 Space Memo 或附件。
-- [ ] Space Memo 默认 Audience 正确。
-- [ ] 评论 Audience 与父 Memo / Space 权限一致。
+- [ ] `SPACE` Audience 仅允许当前 Space 成员读取；作者离开 Space 后也不例外。
+- [ ] 已分配 Space 的 `PUBLIC`/`PROTECTED` Memo 仍可由非成员直接读取，但不暴露 Space 标识，也不允许非成员参与评论、反应或管理。
+- [ ] 管理员可按名称读取 Memo，但其全局集合列表仍遵从普通 Audience 与成员过滤。
+- [ ] 评论是独立 Memo，使用自己的 Audience 和 Space placement，不自动继承父 Memo。
+- [ ] 作者离开 Space 后不能继续编辑已分配 Memo，只能按规则删除、撤回或移动。
 - [ ] 普通用户无法越权修改其他成员的 Memo。
 - [ ] Space 切换和列表排序稳定。
 
@@ -59,6 +61,9 @@
 - [ ] 图片处理失败时有合理回退。
 - [ ] 删除 Memo / Attachment 时对象引用一致。
 - [ ] 私有 Memo 附件不会被公开访问。
+- [ ] 附件元数据、文件下载、附件库列表和 Memo 使用同一 Audience 规则。
+- [ ] Space 附件需要有效成员资格；非成员可读取关联的 PUBLIC/PROTECTED 附件，但不能获得 Space 标识。
+- [ ] 离开 Space 的 Memo 作者无法通过附件接口继续访问 SPACE Audience 附件。
 - [ ] 未关联附件可管理。
 - [ ] 绘图和图片批注格式可查看、编辑和导出（Preview 阶段）。
 

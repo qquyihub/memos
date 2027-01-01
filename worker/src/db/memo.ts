@@ -137,7 +137,8 @@ export async function listMemos(
   }
   if (opts.readableByUserId !== undefined) {
     conditions.push(
-      `(memo.visibility IN ('PUBLIC', 'PROTECTED') OR memo.creator_id = ?
+      `(memo.visibility IN ('PUBLIC', 'PROTECTED')
+        OR (memo.visibility = 'PRIVATE' AND memo.creator_id = ?)
         OR (memo.visibility = 'SPACE' AND EXISTS (
           SELECT 1 FROM space_member sm JOIN user sm_user ON sm_user.id = sm.user_id AND sm_user.row_status = 'NORMAL'
           WHERE sm.space_id = memo.space_id AND sm.user_id = ? AND sm.status = 'ACTIVE' AND sm.role IN ('ADMIN', 'USER')

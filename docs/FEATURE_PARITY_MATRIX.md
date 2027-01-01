@@ -102,3 +102,8 @@
 - 只有提供测试和视觉证据才可标记“已验收”；
 - 在对应条目补充 PR、测试文件和差异说明；
 - 不得因文件存在、路由存在或构建成功就宣称功能对齐。
+
+
+### 2027-01-01 implementation increment — P0 Space authorization
+
+The first code increment is prepared on `fix/p0-space-access-parity-2027-01`. It implements the 26.11.3 distinction between memo audience and Space placement: `SPACE` requires active membership even for the author; assigned `PUBLIC`/`PROTECTED` memos remain readable to non-members but do not grant participation; comments carry their own audience and placement; attachment metadata, downloads and collection results follow the same policy. It also adds the narrow post-removal move/withdraw exception. This is not full Space parity: the row remains **in progress** until CI, API behavior and the Space UI acceptance checklist are complete.
