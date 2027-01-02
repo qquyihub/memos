@@ -496,51 +496,73 @@ spaceRoutes.post("/:spaceUid/invitations", authRequired, async (c) => {
 });
 
 // Revoke a pending invitation. Administrator only.
-spaceRoutes.delete("/:spaceUid/invitations/:username", authRequired, async (c) => {
-  const { space, membership } = await findSpaceAndMembership(c, c.req.param("spaceUid"));
-  if (!space || !membership) {
-    return c.json({ code: 5, message: "space not found", details: [] }, 404);
+spaceRoutes.get("/:spaceUid/invitations/:username", authRequired, async (c) => {
+  const resource = await findSpaceInvitationResource(
+    c,
+    c.req.param("spaceUid"),
+    parseUsername(c.req.param("username")),
+  );
+  if (resource.status !== 200) {
+    return c.json(
+      { code: resource.status === 401 ? 16 : 5, message: "space invitation not found", details: [] },
+      resource.status,
+    );
   }
-  if (membership.role !== "ADMIN") {
+  return c.json(formatInvitation(resource.space, resource.invitation));
+});
+
+spaceRoutes.delete("/:spaceUid/invitations/:username", authRequired, async (c) => {
+  const resource = await findSpaceInvitationResource(
+    c,
+    c.req.param("spaceUid"),
+    parseUsername(c.req.param("username")),
+  );
+  if (resource.status !== 200) {
+    return c.json(
+      { code: resource.status === 401 ? 16 : 5, message: "space invitation not found", details: [] },
+      resource.status,
+    );
+  }
+  if (!resource.callerMembership || resource.callerMembership.status !== "ACTIVE" || resource.callerMembership.role !== "ADMIN") {
     return c.json({ code: 7, message: "space administrator permission required", details: [] }, 403);
   }
-  const target = await userDB.findUserByUsername(c.env.DB, parseUsername(c.req.param("username")));
-  if (!target) {
-    return c.json({ code: 5, message: "space invitation not found", details: [] }, 404);
-  }
-  const invitation = await spaceDB.getSpaceInvitation(c.env.DB, space.id, target.id);
-  if (!invitation) {
-    return c.json({ code: 5, message: "space invitation not found", details: [] }, 404);
-  }
 
-  await spaceDB.deleteSpaceInvitation(c.env.DB, space.id, target.id);
-  await resolveInvitationNotification(c, target.id, space.uid, "delete");
+  await spaceDB.deleteSpaceInvitation(c.env.DB, resource.space.id, resource.target.id);
+  await resolveInvitationNotification(c, resource.target.id, resource.space.uid, "delete");
   return c.json({});
 });
 
 async function resolveInvitationAction(c: SpaceContext, action: "accept" | "decline") {
   const user = c.get("user");
-  const space = await getSpaceRowByUid(c, parseSpaceUid(c.req.param("spaceUid")));
-  const target = await userDB.findUserByUsername(c.env.DB, parseUsername(c.req.param("username")));
-  if (!space || !target || target.id !== user.id) {
-    return c.json({ code: 5, message: "space invitation not found", details: [] }, 404);
+  const resource = await findSpaceInvitationResource(
+    c,
+    c.req.param("spaceUid"),
+    parseUsername(c.req.param("username")),
+  );
+  if (resource.status !== 200) {
+    return c.json(
+      { code: resource.status === 401 ? 16 : 5, message: "space invitation not found", details: [] },
+      resource.status,
+    );
   }
-  const invitation = await spaceDB.getSpaceInvitation(c.env.DB, space.id, user.id);
-  if (!invitation) {
-    return c.json({ code: 5, message: "space invitation not found", details: [] }, 404);
+  if (resource.target.id !== user.id) {
+    const message = action === "accept"
+      ? "only the invitee may accept a space invitation"
+      : "only the invitee may decline a space invitation";
+    return c.json({ code: 7, message, details: [] }, 403);
   }
 
   if (action === "accept") {
-    const member = await spaceDB.acceptSpaceInvitation(c.env.DB, space.id, user.id);
-    if (!member) {
+    const member = await spaceDB.acceptSpaceInvitation(c.env.DB, resource.space.id, user.id);
+    if (!isActiveSpaceMember(member)) {
       return c.json({ code: 5, message: "space invitation not found", details: [] }, 404);
     }
-    await resolveInvitationNotification(c, user.id, space.uid, "archive");
-    return c.json(formatMember(space.uid, member));
+    await resolveInvitationNotification(c, user.id, resource.space.uid, "archive");
+    return c.json(formatMember(resource.space.uid, member));
   }
 
-  await spaceDB.deleteSpaceInvitation(c.env.DB, space.id, user.id);
-  await resolveInvitationNotification(c, user.id, space.uid, "delete");
+  await spaceDB.deleteSpaceInvitation(c.env.DB, resource.space.id, user.id);
+  await resolveInvitationNotification(c, user.id, resource.space.uid, "delete");
   return c.json({});
 }
 
