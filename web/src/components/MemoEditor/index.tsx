@@ -230,43 +230,36 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
     }
   };
 
-  const handleSuggestTags = useCallback(async () => {
+  const handleSuggestTags = useCallback(async (draftContent?: string) => {
     if (!canSuggestTags || isSuggestingTags) return;
     const editor = editorRef.current;
     if (!editor) return;
-    const content = editor.getContent();
-    if (!content.trim()) {
-      toast.error(t("editor.suggest-tags-empty-content"));
-      return;
-    }
+    const content = draftContent ?? editor.getContent();
+    if (!content.trim()) return;
 
-    const candidateTags = Object.entries(tagCounts)
-      .sort((a, b) => Number(b[1]) - Number(a[1]))
-      .slice(0, 64)
-      .map(([tag]) => tag);
+    tagSuggestionRequestRef.current?.abort();
+    const controller = new AbortController();
+    tagSuggestionRequestRef.current = controller;
+    requestedTagContentRef.current = content;
+    setTagSuggestionState({ status: "loading" });
 
     try {
-      const result = await suggestTags({ content, candidateTags });
+      const result = await aiServiceClient.suggestTags(
+        { content, candidateTags: toCandidateTags(tagCounts) },
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted || editor.getContent() !== content || tagSuggestionRequestRef.current !== controller) return;
       const tags = result.tags.filter((tag): tag is string => typeof tag === "string" && tag.length > 0);
-      if (tags.length === 0) {
-        toast.error(t("editor.suggest-tags-no-results"));
-        return;
-      }
-      if (editor.getContent() !== content) {
-        toast.error(t("editor.suggest-tags-draft-changed"));
-        return;
-      }
-
-      const insertion = tags.map((tag) => "#" + tag).join(" ");
-      const prefix = content.trim().length === 0 ? "" : content.endsWith("\n") ? "" : "\n\n";
-      editor.setCursorPosition(content.length);
-      editor.insertText(insertion, prefix);
-      editor.scrollToCursor();
-      toast.success(t("editor.suggest-tags-added"));
+      setTagSuggestionState({ status: "ready", tags });
     } catch (error) {
-      toast.error(errorService.getErrorMessage(error) || t("editor.suggest-tags-error"));
+      if (controller.signal.aborted || tagSuggestionRequestRef.current !== controller) return;
+      const message = errorService.getErrorMessage(error) || (error instanceof Error ? error.message : "");
+      const limited = /limit reached|rate limit|too many requests/i.test(message);
+      setTagSuggestionState({ status: limited ? "limited" : "error" });
+    } finally {
+      if (tagSuggestionRequestRef.current === controller) tagSuggestionRequestRef.current = null;
     }
-  }, [canSuggestTags, isSuggestingTags, suggestTags, tagCounts, t]);
+  }, [canSuggestTags, isSuggestingTags, tagCounts]);
 
   useKeyboard(editorRef, handleSave);
 
