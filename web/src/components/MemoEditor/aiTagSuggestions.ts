@@ -1,7 +1,7 @@
 const MAX_TAG_LENGTH = 100;
 const MAX_CANDIDATE_BYTES = 256;
 
-function isTagCharacter(char: string): boolean {
+  return /[\p{L}\p{N}\p{S}]/u.test(char) || char === "_" || char === "-" || char === "/" || char === "&";
   return /[\\p{L}\\p{N}\\p{S}]/u.test(char) || char === "_" || char === "-" || char === "/" || char === "&";
 }
 
@@ -11,7 +11,7 @@ export function isValidSuggestionTag(tag: string): boolean {
 }
 
 /** Match Worker tag scanning: ignore fenced and inline code before extracting tags. */
-export function extractDraftTags(content: string): string[] {
+  const source = content.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
   const source = content.replace(/```[\\s\\S]*?```/g, " ").replace(/`[^`\\n]*`/g, " ");
   const chars = [...source];
   const tags = new Set<string>();
