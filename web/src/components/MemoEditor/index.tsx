@@ -29,7 +29,7 @@ import { EditorProvider, useEditorContext } from "./state";
 import type { MemoEditorProps } from "./types";
 import type { LocalFile } from "./types/attachment";
 import AIInlineTagSuggestions, { type AIInlineTagState } from "./AIInlineTagSuggestions";
-import { extractDraftTags, toCandidateTags } from "./aiTagSuggestions";
+import { extractDraftTags, isValidSuggestionTag, toCandidateTags } from "./aiTagSuggestions";
 
 const MemoEditor = (props: MemoEditorProps) => (
   <EditorProvider>
@@ -249,7 +249,7 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
         { signal: controller.signal },
       );
       if (controller.signal.aborted || editor.getContent() !== content || tagSuggestionRequestRef.current !== controller) return;
-      const tags = result.tags.filter((tag): tag is string => typeof tag === "string" && tag.length > 0);
+      const tags = [...new Set(result.tags.filter((tag): tag is string => typeof tag === "string" && isValidSuggestionTag(tag)))].slice(0, 3);
       setTagSuggestionState({ status: "ready", tags });
     } catch (error) {
       if (controller.signal.aborted || tagSuggestionRequestRef.current !== controller) return;
