@@ -1130,8 +1130,8 @@ test("Space routes enforce active membership, invitation acceptance and last-adm
   assert.equal((await inviteeRead.json()).role, 2);
   assert.equal((await request("/api/v1/spaces/governance/invitations/bob", asUser("admin"))).status, 404);
 
-  const nonAdminList = await request("/api/v1/spaces/governance/invitations", asUser("bob"));
-  assert.equal(nonAdminList.status, 403);
+  const pendingNonMemberList = await request("/api/v1/spaces/governance/invitations", asUser("bob"));
+  assert.equal(pendingNonMemberList.status, 404);
   const invalidRole = await request("/api/v1/spaces/governance/invitations", {
     method: "POST",
     ...asUser("alice", { invitee: "users/admin", role: 99 }),
@@ -1156,6 +1156,9 @@ test("Space routes enforce active membership, invitation acceptance and last-adm
   assert.equal(accepted.status, 200);
   assert.equal((await accepted.json()).role, 2);
   assert.equal((await request("/api/v1/spaces/governance", asUser("bob"))).status, 200);
+
+  const activeNonAdminList = await request("/api/v1/spaces/governance/invitations", asUser("bob"));
+  assert.equal(activeNonAdminList.status, 403);
 
   const memberUpdate = await request("/api/v1/spaces/governance/members/alice", {
     method: "PATCH",
