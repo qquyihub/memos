@@ -106,7 +106,8 @@
 - [ ] Memo 持久化、AI SuggestTags 服务端校验、前端已有标签提取和候选过滤使用同一份官方 Unicode/Emoji 17 grammar。
 - [ ] Grammar 支持 XID 继续字符、组合标记、默认忽略字符、fully-qualified Emoji/ZWJ/旗帜序列、嵌套 `/`、`+`、`-`、`&` 和撇号 joiner。
 - [ ] Markdown fenced code（反引号和波浪号）、4 空格/Tab 缩进代码及 inline code 中的 `#tag` 不被提取；正文中的有效标签在 Memo create/update 后写入 payload.tags。
-- [ ] 完整 Markdown AST 节点语义待进一步验收：链接 destination、HTML block/comment、引用块、列表及嵌套内容中的 `#tag` 应与官方 ExtractTags 保持一致。
+- [x] Memo 阅读视图的标签高亮仅处理官方允许的 Markdown AST 文本容器：段落、标题、强调、删除线、引用、列表和表格；链接、inline/fenced code、原始 HTML 与注释不标记，Vitest 有对应回归测试。
+- [ ] Worker Memo payload 标签持久化及 AI SuggestTags 的已有标签提取仍使用 shared source masking，尚未达到官方完整 Markdown AST 节点语义；需要评估适用于 Cloudflare Workers 的解析方案并覆盖链接 destination、HTML block/comment、实体引用、转义标点与嵌套内容。
 - [ ] 完整标签值按 UTF-8 字节检查，长度范围 1–256；不完整 Emoji/标记序列或超限标签被拒绝。
 - [ ] 编辑器仅在 Profile 表示已启用标签建议时显示入口；生成期间禁用重复请求；草稿被修改时不插入过期建议。
 - [ ] 建议标签插入草稿后可正常编辑和保存，不自动提交 Memo。
