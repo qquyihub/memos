@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { Env, UserPayload } from "../types";
 import { authRequired } from "../middleware/auth";
 import * as settingDB from "../db/setting";
-import { findTagMatches, isCompleteTagValue } from "../../../shared/tag-grammar";
+import { extractMarkdownTags, isCompleteTagValue } from "../../../shared/tag-grammar";
 
 type AIApp = { Bindings: Env; Variables: { user: UserPayload } };
 
@@ -407,8 +407,7 @@ function isValidSuggestionTag(tag: string): boolean {
 }
 
 function extractDraftTags(content: string): string[] {
-  const source = content.replace(/```[\\s\\S]*?```/g, " ").replace(/`[^`\\n]*`/g, " ");
-  return [...new Set(findTagMatches(source).map((match) => match.value))];
+  return extractMarkdownTags(content);
 }
 
 function parseSuggestedTags(
