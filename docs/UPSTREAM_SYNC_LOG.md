@@ -211,3 +211,13 @@
 - Added Worker regressions for foreign origins, wrong callback paths, query / fragment, user-info authority, relative URLs, no token exchange on invalid callbacks, linked-identity callback validation, and disabled-registration behavior.
 - This change does not alter D1 schema, existing user identities, RSS endpoints, storage bindings, or Cloudflare deployment configuration.
 - Validation status: awaiting PR CI; browser-based OAuth round-trip and production deployment are not claimed complete.
+
+
+### 2027-01-02 — Markdown AST tag highlighting parity (PR #32 candidate; stacked on PR #31)
+
+- Upstream baseline: usememos/memos@26.11.3, specifically markdown/extensions/tag.go and markdown/parser/tag.go.
+- Replaces the web reader's legacy per-text-node tag regex with the shared Unicode / Emoji 17 scanner. Scanning is limited to the upstream eligible MDAST ancestor set: root, paragraph, heading, emphasis, strong, strikethrough, blockquote, list, list item, and GFM table containers.
+- Links and their labels, inline / fenced code, raw HTML blocks / spans, and HTML comments are excluded. Adjacent eligible text nodes under the same parent are combined before scanning, matching the upstream AST-transformer model.
+- Adds Vitest coverage for supported containers, links and link destinations, code, raw HTML / comments, and Unicode / Emoji tags.
+- This increment changes only browser-side tag decoration. Worker Memo payload tag extraction and AI SuggestTags existing-tag extraction still use the shared source masker, not a full Markdown AST parser; this remains an explicit follow-up gap.
+- No D1 migration, RSS change, storage binding change or production deployment. Automated CI and browser QA are pending.
