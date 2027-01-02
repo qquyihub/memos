@@ -1419,6 +1419,34 @@ test("Space deletion is administrator-only and removes scoped data and stored at
   assert.equal((await request("/api/v1/spaces", asUser("alice")).then((response) => response.json())).spaces.length, 0);
 });
 
+test("Memo persistence uses the same Unicode 17 grammar as AI tag suggestions", async () => {
+  const content = [
+    "A note about #C++ #a&b #技术/自建 and #don't.",
+    "Emoji tags: #👩‍💻 #🏳️‍🌈 #1️⃣.",
+    "Inline code `#inline-code` and multiline ``code",
+    "#multiline-code",
+    "code``.",
+    "~~~markdown",
+    "#tilde-fenced",
+    "~~~",
+    "```markdown",
+    "#backtick-fenced",
+    "```",
+  ].join("\n");
+  const response = await request("/api/v1/memos", {
+    method: "POST",
+    ...asUser("alice", { content, visibility: "PRIVATE" }),
+  });
+  assert.equal(response.status, 200);
+  const memo = await response.json();
+  assert.deepEqual(memo.tags, ["C++", "a&b", "技术/自建", "don't", "👩‍💻", "🏳️‍🌈", "1️⃣"]);
+
+  const uid = String(memo.name).split("/").pop();
+  const saved = sqlite.prepare("SELECT payload FROM memo WHERE uid = ?").get(uid);
+  assert.ok(saved);
+  assert.deepEqual(JSON.parse(saved.payload).tags, memo.tags);
+});
+
 test("personal RSS keeps its stable URL and outputs only the latest public normal memos", async () => {
   sqlite.exec(`
     UPDATE memo SET created_ts=100, updated_ts=100 WHERE id=1;
