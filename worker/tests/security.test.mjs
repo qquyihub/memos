@@ -638,7 +638,7 @@ test("AI tag suggestions use the configured OpenAI provider and only return vali
     const response = await request("/api/v1/ai:suggestTags", {
       method: "POST",
       ...asUser("alice", {
-        content: ["A note about the project. #existing #👩‍💻 `#inline`", "```md", "#fenced", "```"].join("\\n"),
+        content: ["A note about the project. #existing #👩‍💻 `#inline`", "```md", "#fenced", "```"].join("\n"),
         candidateTags: ["work", "existing", "personal", "has space", "C++", "🏳️‍🌈", "1️⃣", "a".repeat(257)],
       }),
     });
