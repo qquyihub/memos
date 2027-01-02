@@ -203,7 +203,14 @@
       "trigger": "錄製音訊",
       "unsupported": "不支援錄音",
       "unsupported-description": "此瀏覽器無法錄製備忘錄編輯器中的音訊。"
-    }
+    },
+    "suggest-tags": "AI 標籤建議",
+    "suggesting-tags": "正在產生標籤建議...",
+    "suggested-tags-title": "建議標籤",
+    "suggest-tags-error": "產生標籤建議失敗，請重試。",
+    "suggest-tags-limit": "已達到每小時 AI 標籤建議次數上限，請稍後再試。",
+    "no-suggested-tags": "找不到合適的標籤建議。",
+    "retry-tag-suggestions": "重試"
   },
   "inbox": {
     "failed-to-load": "載入失敗",
@@ -446,7 +453,7 @@
       "try-transcription-description": "上傳一段音訊，測試已儲存的轉寫 Provider 和模型。",
       "transcript-empty": "轉寫結果會顯示在這裡。",
       "no-transcript": "未偵測到語音內容。",
-            "record": "錄製音訊",
+      "record": "錄製音訊",
       "upload-audio": "上傳音訊",
       "audio-formats": "支援最大 25 MB 的音訊檔案。",
       "providers": "Providers"
