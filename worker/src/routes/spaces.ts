@@ -499,7 +499,7 @@ spaceRoutes.post("/:spaceUid/invitations", authRequired, async (c) => {
 spaceRoutes.get("/:spaceUid/invitations/:username", authRequired, async (c) => {
   const resource = await findSpaceInvitationResource(
     c,
-    c.req.param("spaceUid"),
+    parseSpaceUid(c.req.param("spaceUid")),
     parseUsername(c.req.param("username")),
   );
   if (resource.status !== 200) {
@@ -514,7 +514,7 @@ spaceRoutes.get("/:spaceUid/invitations/:username", authRequired, async (c) => {
 spaceRoutes.delete("/:spaceUid/invitations/:username", authRequired, async (c) => {
   const resource = await findSpaceInvitationResource(
     c,
-    c.req.param("spaceUid"),
+    parseSpaceUid(c.req.param("spaceUid")),
     parseUsername(c.req.param("username")),
   );
   if (resource.status !== 200) {
@@ -536,7 +536,7 @@ async function resolveInvitationAction(c: SpaceContext, action: "accept" | "decl
   const user = c.get("user");
   const resource = await findSpaceInvitationResource(
     c,
-    c.req.param("spaceUid"),
+    parseSpaceUid(c.req.param("spaceUid")),
     parseUsername(c.req.param("username")),
   );
   if (resource.status !== 200) {
