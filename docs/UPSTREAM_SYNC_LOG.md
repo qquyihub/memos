@@ -210,4 +210,4 @@
 - When disallowUserRegistration is enabled, an already linked SSO identity remains able to sign in, while an unknown external identity cannot provision a new account.
 - Added Worker regressions for foreign origins, wrong callback paths, query / fragment, user-info authority, relative URLs, no token exchange on invalid callbacks, linked-identity callback validation, and disabled-registration behavior.
 - This change does not alter D1 schema, existing user identities, RSS endpoints, storage bindings, or Cloudflare deployment configuration.
-- Validation status: awaiting PR CI; browser-based OAuth round-trip and production deployment are not claimed complete.
+- GitHub Actions CI run #123 passed: backend TypeScript + Worker security regressions, frontend tests, and frontend production build. Full browser OAuth round-trip and production deployment remain unverified.
