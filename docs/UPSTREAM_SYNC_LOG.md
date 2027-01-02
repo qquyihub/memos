@@ -10,7 +10,7 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | `a968681131ae6108c0c7c5e1e24a8da11bec5c59`（PR #22 merge 后） |
+| 本仓库 main 检查时 HEAD | `bf3634fa06f244fcaca44018a92b9fa6bcae68f4`（PR #23 merge 后） |
 | 本仓库检查日期 | 2027-01-01 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
@@ -101,13 +101,23 @@
 - Adds OpenAI and Gemini SuggestTags request tests, per-user rate-limit test and Profile redaction / readiness test.
 - Backend typecheck/security regressions and frontend tests/build passed. Cloudflare Workers preview build failed and reported `Not deployed`, consistent with the recurring integration failure on previous PRs. D1 migration `0006` is included and exercised in tests but has not been applied to production. Browser QA remains open; no production deployment.
 
-### 2027-01-01 — AI Playgrounds (PR #23 candidate)
+### 2027-01-01 — AI Playgrounds (PR #23 merged)
 
 - Adds a saved-configuration source label and unsaved-change warning.
 - Adds a Tag Suggestions Playground that runs the same SuggestTags endpoint as the memo editor, with candidate tags from the administrator's own tag vocabulary.
 - Adds a Transcription Playground with microphone recording and audio-file upload, reusing the same transcription service as the memo editor.
 - Extends API requests with AbortSignal support; closing either playground cancels pending requests, and closing the transcription playground releases microphone resources.
-- Backend and frontend tests/build passed. Cloudflare Workers Builds check failed again with no GitHub annotations; the dashboard build log is required to identify the cause. This PR changes only frontend code and does not modify Worker APIs or D1 migrations. Browser QA remains open.
+- Backend and frontend tests/build passed. Cloudflare Workers Builds check failed again with no GitHub annotations; the dashboard build log is required to identify the cause. PR #23 merged as `bf3634fa06f244fcaca44018a92b9fa6bcae68f4`. This PR changes only frontend code and does not modify Worker APIs or D1 migrations. Browser QA remains open.
+
+### 2027-01-02 — Space member and invitation governance parity (PR #25 candidate)
+
+- Adds the missing single-invitation GET route; an active invitee can read their own invitation and an active Space administrator can read pending invitations for their Space.
+- Reuses one server-side authorization resolver for invitation read, revoke, accept and decline. Only the invitee can accept/decline; only an active Space administrator can revoke.
+- Archived invitees cannot use an old access token to accept invitations. Pending archived-user invitations remain visible to administrators so they can be revoked.
+- Space member detail, role mutation and removal require both ACTIVE membership and a NORMAL user account; collection listing already filters inactive users.
+- Invalid or missing invitation roles are rejected instead of silently defaulting to USER. Last-active-admin demotion and self-removal protections remain enforced.
+- Adds Worker route tests for create/list/get, pending-vs-active visibility, invitation accept/decline/revoke, archive lifecycle, member role governance and last-admin protection.
+- Pending CI. No D1 schema migration, RSS endpoint change or production deployment.
 
 ## 记录规则
 

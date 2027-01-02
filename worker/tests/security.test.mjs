@@ -1079,6 +1079,216 @@ test("a removed author may withdraw a SPACE memo but cannot edit its content in 
 });
 
 
+test("Space routes enforce active membership, invitation acceptance and last-admin governance", async () => {
+  const created = await request("/api/v1/spaces", {
+    method: "POST",
+    ...asUser("alice", {
+      spaceId: "governance",
+      space: { title: " Team notes ", description: " Shared work " },
+    }),
+  });
+  assert.equal(created.status, 200);
+  const space = await created.json();
+  assert.equal(space.name, "spaces/governance");
+  assert.equal(space.title, "Team notes");
+  assert.equal(space.description, "Shared work");
+  assert.equal(space.currentUserRole, 1);
+  assert.equal(space.memberCount, 1);
+
+  const duplicate = await request("/api/v1/spaces", {
+    method: "POST",
+    ...asUser("alice", { spaceId: "governance", space: { title: "Duplicate" } }),
+  });
+  assert.equal(duplicate.status, 409);
+  assert.equal((await request("/api/v1/spaces/governance", asUser("bob"))).status, 404);
+  assert.deepEqual((await (await request("/api/v1/spaces", asUser("bob"))).json()).spaces, []);
+
+  const invitation = await request("/api/v1/spaces/governance/invitations", {
+    method: "POST",
+    ...asUser("alice", { invitee: "users/bob", role: 2 }),
+  });
+  assert.equal(invitation.status, 200);
+  const invitationBody = await invitation.json();
+  assert.equal(invitationBody.name, "spaces/governance/invitations/bob");
+  assert.equal(invitationBody.role, 2);
+
+  const pendingSpaces = await request("/api/v1/spaces", asUser("bob"));
+  assert.equal(pendingSpaces.status, 200);
+  assert.deepEqual((await pendingSpaces.json()).spaces, []);
+  assert.equal((await request("/api/v1/spaces/governance", asUser("bob"))).status, 404);
+  const pendingMembers = await request("/api/v1/spaces/governance/members", asUser("alice"));
+  assert.equal(pendingMembers.status, 200);
+  assert.equal((await pendingMembers.json()).spaceMembers.length, 1);
+
+  const inviteeList = await request("/api/v1/users/bob/spaceInvitations", asUser("bob"));
+  assert.equal(inviteeList.status, 200);
+  assert.deepEqual((await inviteeList.json()).spaceInvitations.map((item) => item.name), [invitationBody.name]);
+  assert.equal((await request("/api/v1/users/alice/spaceInvitations", asUser("bob"))).status, 403);
+
+  const inviteeRead = await request("/api/v1/spaces/governance/invitations/bob", asUser("bob"));
+  assert.equal(inviteeRead.status, 200);
+  assert.equal((await inviteeRead.json()).role, 2);
+  assert.equal((await request("/api/v1/spaces/governance/invitations/bob", asUser("admin"))).status, 404);
+
+  const pendingNonMemberList = await request("/api/v1/spaces/governance/invitations", asUser("bob"));
+  assert.equal(pendingNonMemberList.status, 404);
+  const invalidRole = await request("/api/v1/spaces/governance/invitations", {
+    method: "POST",
+    ...asUser("alice", { invitee: "users/admin", role: 99 }),
+  });
+  assert.equal(invalidRole.status, 400);
+
+  const otherUserAccept = await request("/api/v1/spaces/governance/invitations/bob/accept", {
+    method: "POST",
+    ...asUser("alice", {}),
+  });
+  assert.equal(otherUserAccept.status, 403);
+  const otherUserRevoke = await request("/api/v1/spaces/governance/invitations/bob", {
+    method: "DELETE",
+    ...asUser("bob", {}),
+  });
+  assert.equal(otherUserRevoke.status, 403);
+
+  const accepted = await request("/api/v1/spaces/governance/invitations/bob/accept", {
+    method: "POST",
+    ...asUser("bob", {}),
+  });
+  assert.equal(accepted.status, 200);
+  assert.equal((await accepted.json()).role, 2);
+  assert.equal((await request("/api/v1/spaces/governance", asUser("bob"))).status, 200);
+
+  const activeNonAdminList = await request("/api/v1/spaces/governance/invitations", asUser("bob"));
+  assert.equal(activeNonAdminList.status, 403);
+
+  const memberUpdate = await request("/api/v1/spaces/governance/members/alice", {
+    method: "PATCH",
+    ...asUser("bob", { role: 2 }),
+  });
+  assert.equal(memberUpdate.status, 403);
+  const metadataUpdate = await request("/api/v1/spaces/governance", {
+    method: "PATCH",
+    ...asUser("bob", { title: "not allowed" }),
+  });
+  assert.equal(metadataUpdate.status, 403);
+  const lastAdminDemotion = await request("/api/v1/spaces/governance/members/alice", {
+    method: "PATCH",
+    ...asUser("alice", { role: 2 }),
+  });
+  assert.equal(lastAdminDemotion.status, 400);
+
+  const promoteBob = await request("/api/v1/spaces/governance/members/bob", {
+    method: "PATCH",
+    ...asUser("alice", { role: 1 }),
+  });
+  assert.equal(promoteBob.status, 200);
+  const demoteAlice = await request("/api/v1/spaces/governance/members/alice", {
+    method: "PATCH",
+    ...asUser("alice", { role: 2 }),
+  });
+  assert.equal(demoteAlice.status, 200);
+  const leaveAlice = await request("/api/v1/spaces/governance/members/alice", {
+    method: "DELETE",
+    ...asUser("alice", {}),
+  });
+  assert.equal(leaveAlice.status, 200);
+  const lastAdminLeave = await request("/api/v1/spaces/governance/members/bob", {
+    method: "DELETE",
+    ...asUser("bob", {}),
+  });
+  assert.equal(lastAdminLeave.status, 400);
+});
+
+test("Space invitations can be read, declined and revoked; archived invitees remain administratively manageable", async () => {
+  const created = await request("/api/v1/spaces", {
+    method: "POST",
+    ...asUser("alice", { spaceId: "invitation-life", space: { title: "Invitation lifecycle" } }),
+  });
+  assert.equal(created.status, 200);
+
+  const inviteBob = () => request("/api/v1/spaces/invitation-life/invitations", {
+    method: "POST",
+    ...asUser("alice", { invitee: "users/bob", role: 1 }),
+  });
+  const first = await inviteBob();
+  assert.equal(first.status, 200);
+  const firstBody = await first.json();
+
+  const decline = await request("/api/v1/spaces/invitation-life/invitations/bob/decline", {
+    method: "POST",
+    ...asUser("bob", {}),
+  });
+  assert.equal(decline.status, 200);
+  assert.equal((await request("/api/v1/spaces/invitation-life/invitations/bob", asUser("alice"))).status, 404);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM space_member WHERE space_id=1 AND user_id=3").get().count, 0);
+
+  const second = await inviteBob();
+  assert.equal(second.status, 200);
+  assert.equal((await second.json()).role, 1);
+  sqlite.exec("UPDATE user SET row_status='ARCHIVED' WHERE id=3");
+
+  const adminList = await request("/api/v1/spaces/invitation-life/invitations", asUser("alice"));
+  assert.equal(adminList.status, 200);
+  assert.deepEqual((await adminList.json()).spaceInvitations.map((item) => item.name), [firstBody.name]);
+  const adminGet = await request("/api/v1/spaces/invitation-life/invitations/bob", asUser("alice"));
+  assert.equal(adminGet.status, 200);
+  assert.equal((await adminGet.json()).role, 1);
+
+  const oldInviteeToken = await request("/api/v1/spaces/invitation-life/invitations/bob/accept", {
+    method: "POST",
+    ...asUser("bob", {}),
+  });
+  assert.equal(oldInviteeToken.status, 401);
+
+  const reInviteArchived = await request("/api/v1/spaces/invitation-life/invitations", {
+    method: "POST",
+    ...asUser("alice", { invitee: "users/bob", role: 2 }),
+  });
+  assert.equal(reInviteArchived.status, 400);
+
+  const revoke = await request("/api/v1/spaces/invitation-life/invitations/bob", {
+    method: "DELETE",
+    ...asUser("alice", {}),
+  });
+  assert.equal(revoke.status, 200);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM space_member WHERE space_id=1 AND user_id=3").get().count, 0);
+  assert.equal((await request("/api/v1/spaces/invitation-life/invitations", asUser("alice")).then((response) => response.json())).spaceInvitations.length, 0);
+});
+
+test("Space member lookup and mutation never expose archived or dangling memberships", async () => {
+  const created = await request("/api/v1/spaces", {
+    method: "POST",
+    ...asUser("alice", { spaceId: "member-state", space: { title: "Member state" } }),
+  });
+  assert.equal(created.status, 200);
+  const invited = await request("/api/v1/spaces/member-state/invitations", {
+    method: "POST",
+    ...asUser("alice", { invitee: "users/bob", role: 2 }),
+  });
+  assert.equal(invited.status, 200);
+  const accepted = await request("/api/v1/spaces/member-state/invitations/bob/accept", {
+    method: "POST",
+    ...asUser("bob", {}),
+  });
+  assert.equal(accepted.status, 200);
+
+  sqlite.exec("UPDATE user SET row_status='ARCHIVED' WHERE id=3");
+  const listed = await request("/api/v1/spaces/member-state/members", asUser("alice"));
+  assert.equal(listed.status, 200);
+  assert.deepEqual((await listed.json()).spaceMembers.map((member) => member.user), ["users/alice"]);
+  assert.equal((await request("/api/v1/spaces/member-state/members/bob", asUser("alice"))).status, 404);
+
+  const patch = await request("/api/v1/spaces/member-state/members/bob", {
+    method: "PATCH",
+    ...asUser("alice", { role: 1 }),
+  });
+  assert.equal(patch.status, 404);
+  const remove = await request("/api/v1/spaces/member-state/members/bob", {
+    method: "DELETE",
+    ...asUser("alice", {}),
+  });
+  assert.equal(remove.status, 404);
+});
+
 test("personal RSS keeps its stable URL and outputs only the latest public normal memos", async () => {
   sqlite.exec(`
     UPDATE memo SET created_ts=100, updated_ts=100 WHERE id=1;
