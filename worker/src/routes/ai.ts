@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { Env, UserPayload } from "../types";
 import { authRequired } from "../middleware/auth";
 import * as settingDB from "../db/setting";
+import { extractMarkdownTags, isCompleteTagValue } from "../../../shared/tag-grammar";
 
 type AIApp = { Bindings: Env; Variables: { user: UserPayload } };
 
@@ -400,28 +401,13 @@ const SUGGEST_TAGS_MAX_CANDIDATES = 64;
 const SUGGEST_TAGS_MAX_CANDIDATE_BYTES = 256;
 const SUGGEST_TAGS_MAX_PER_HOUR = 30;
 
-function isSuggestionTagChar(char: string): boolean {
-  return /[\p{L}\p{N}\p{S}]/u.test(char) || char === "_" || char === "-" || char === "/" || char === "&";
-}
-
 function isValidSuggestionTag(tag: string): boolean {
-  const chars = [...tag];
-  return chars.length > 0 && chars.length <= 100 && chars.every(isSuggestionTagChar);
+  const byteLength = new TextEncoder().encode(tag).byteLength;
+  return byteLength > 0 && byteLength <= SUGGEST_TAGS_MAX_CANDIDATE_BYTES && isCompleteTagValue(tag);
 }
 
 function extractDraftTags(content: string): string[] {
-  const source = content.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
-  const chars = [...source];
-  const tags = new Set<string>();
-  for (let i = 0; i < chars.length; i++) {
-    if (chars[i] !== "#" || (i > 0 && chars[i - 1] === "#") || !isSuggestionTagChar(chars[i + 1] || "")) continue;
-    let end = i + 1;
-    while (end < chars.length && isSuggestionTagChar(chars[end])) end++;
-    const tag = chars.slice(i + 1, end).join("");
-    if (isValidSuggestionTag(tag)) tags.add(tag);
-    i = end - 1;
-  }
-  return [...tags];
+  return extractMarkdownTags(content);
 }
 
 function parseSuggestedTags(

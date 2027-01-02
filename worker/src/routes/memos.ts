@@ -17,6 +17,7 @@ import { createErrorBody } from "../error";
 import { deleteCachedKeys, getCachedJson, putCachedJson, sha256Hex } from "../cache";
 import { deleteStoredObjects } from "../storage";
 import { buildMemoFilterWhere, MemoFilterError } from "../filter/memo-filter";
+import { extractMarkdownTags } from "../../../shared/tag-grammar";
 import { deliverMemoWebhookEvent, getWebhookActor, type MemoWebhookEventType } from "../webhook";
 
 type MemoApp = { Bindings: Env; Variables: { user: UserPayload } };
@@ -130,12 +131,7 @@ function emptyLinkMetadata(url?: string): LinkMetadata {
 }
 
 function parseMemoPayload(content: string) {
-  const tags: string[] = [];
-  const tagRegex = /#([a-zA-Z0-9_一-鿿぀-ゟ゠-ヿ/\-]+)/g;
-  let match;
-  while ((match = tagRegex.exec(content)) !== null) {
-    tags.push(match[1]);
-  }
+  const tags = extractMarkdownTags(content);
 
   const hasLink = /https?:\/\/[^\s]+/.test(content);
   const hasTaskList = /- \[[ x]\]/.test(content);

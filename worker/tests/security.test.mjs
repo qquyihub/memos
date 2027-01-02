@@ -630,7 +630,7 @@ test("AI tag suggestions use the configured OpenAI provider and only return vali
   globalThis.fetch = async (input, init) => {
     captured = { url: String(input), init };
     return new Response(JSON.stringify({
-      choices: [{ message: { content: JSON.stringify({ tags: ["work", "existing", "new-tag"] }) } }],
+      choices: [{ message: { content: JSON.stringify({ tags: ["work", "existing", "new-tag", "C++", "🏳️‍🌈", "1️⃣"] }) } }],
     }), { status: 200, headers: { "Content-Type": "application/json" } });
   };
 
@@ -638,19 +638,19 @@ test("AI tag suggestions use the configured OpenAI provider and only return vali
     const response = await request("/api/v1/ai:suggestTags", {
       method: "POST",
       ...asUser("alice", {
-        content: "A note about the project. #existing",
-        candidateTags: ["work", "existing", "personal"],
+        content: ["A note about the project. #existing #👩‍💻 `#inline`", "```md", "#fenced", "```"].join("\n"),
+        candidateTags: ["work", "existing", "personal", "has space", "C++", "🏳️‍🌈", "1️⃣", "a".repeat(257)],
       }),
     });
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { tags: ["work"] });
+    assert.deepEqual(await response.json(), { tags: ["work", "C++", "🏳️‍🌈"] });
     assert.equal(captured.url, "https://api.example.com/v1/chat/completions");
     assert.equal(captured.init.headers.get("Authorization"), "Bearer sk-text-secret");
     const requestBody = JSON.parse(captured.init.body);
     assert.equal(requestBody.model, "gpt-4.1-mini");
     const prompt = JSON.parse(requestBody.messages[1].content);
-    assert.deepEqual(prompt.existingTags, ["existing"]);
-    assert.deepEqual(prompt.candidateTags, ["work", "personal"]);
+    assert.deepEqual(prompt.existingTags, ["existing", "👩‍💻"]);
+    assert.deepEqual(prompt.candidateTags, ["work", "personal", "C++", "🏳️‍🌈", "1️⃣"]);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -1417,6 +1417,36 @@ test("Space deletion is administrator-only and removes scoped data and stored at
   assert.equal(objects.has("outside-space-attachment"), true);
   assert.equal((await request("/api/v1/spaces/delete-space", asUser("alice"))).status, 404);
   assert.equal((await request("/api/v1/spaces", asUser("alice")).then((response) => response.json())).spaces.length, 0);
+});
+
+test("Memo persistence uses the same Unicode 17 grammar as AI tag suggestions", async () => {
+  const content = [
+    "A note about #C++ #a&b #技术/自建 and #don't.",
+    "Emoji tags: #👩‍💻 #🏳️‍🌈 #1️⃣.",
+    "Inline code `#inline-code` and multiline ``code",
+    "#multiline-code",
+    "code``.",
+    "~~~markdown",
+    "#tilde-fenced",
+    "~~~",
+    "    #indented-code",
+    "\t#tab-indented-code",
+    "```markdown",
+    "#backtick-fenced",
+    "```",
+  ].join("\n");
+  const response = await request("/api/v1/memos", {
+    method: "POST",
+    ...asUser("alice", { content, visibility: "PRIVATE" }),
+  });
+  assert.equal(response.status, 200);
+  const memo = await response.json();
+  assert.deepEqual(memo.tags, ["C++", "a&b", "技术/自建", "don't", "👩‍💻", "🏳️‍🌈", "1️⃣"]);
+
+  const uid = String(memo.name).split("/").pop();
+  const saved = sqlite.prepare("SELECT payload FROM memo WHERE uid = ?").get(uid);
+  assert.ok(saved);
+  assert.deepEqual(JSON.parse(saved.payload).tags, memo.tags);
 });
 
 test("personal RSS keeps its stable URL and outputs only the latest public normal memos", async () => {

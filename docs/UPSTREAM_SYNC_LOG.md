@@ -10,7 +10,7 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | `a66c5c9e9323b1d556d459a990d4f020adaa952e`（PR #27 merge 后） |
+| 本仓库 main 检查时 HEAD | `3411375f160bf7a0a64455dc88c9a731e4e9968b`（PR #28 merge 后） |
 | 本仓库检查日期 | 2027-01-02 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
@@ -136,6 +136,20 @@
 - Adds explicit loading, error/retry, rate-limit and empty-result states. An empty result becomes retryable after the draft changes.
 - Adds unit tests for Unicode/nested tags, inline/fenced code exclusion, candidate ordering and size/count limits.
 - Backend TypeScript/security regressions and frontend tests/build passed. Cloudflare Workers Builds check failed without deployment confirmation, consistent with earlier PRs. PR #27 merged as `a66c5c9e9323b1d556d459a990d4f020adaa952e`. Browser QA remains open. The local Markdown tag scanner intentionally matches the Worker's current accepted tag grammar; exact upstream Unicode/Emoji 17 grammar parity remains a separate refinement item.
+
+### 2027-01-02 — Documentation baseline update (PR #28 merged)
+
+- Refreshes the repository baseline to PR #27 and records its Backend / Frontend CI success, recurring Cloudflare Workers Builds failure and outstanding browser acceptance.
+- Documentation-only change. Merge commit: `3411375f160bf7a0a64455dc88c9a731e4e9968b`.
+
+### 2027-01-02 — Shared Unicode and Emoji 17 tag grammar (PR #29 candidate)
+
+- Imports the official 26.11.3 generated Unicode / Emoji 17 data and tag scanner into `shared/`, using identical parsing behavior in the web editor and Cloudflare Worker.
+- Replaces the previous approximate regex in AI SuggestTags and editor tag extraction with `findTagMatches` / `isCompleteTagValue`.
+- Replaces the legacy Memo payload tag regex with the same Markdown-aware shared extractor so tags shown by the editor and persisted by Memo create/update use the same grammar.
+- Masks fenced code blocks using both backticks and tildes, plus inline code spans, before extracting Markdown tags.
+- Adds tests for ZWJ / flag / keycap Emoji sequences, extension characters, nested tags, the 256 UTF-8-byte limit, code exclusion and persisted Memo payload tags.
+- Pending CI. No D1 migration, RSS change or production deployment.
 
 ## 记录规则
 
