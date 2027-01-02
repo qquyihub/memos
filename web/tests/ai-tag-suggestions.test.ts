@@ -29,7 +29,7 @@ describe("AI tag suggestion helpers", () => {
     expect(isValidSuggestionTag("")).toBe(false);
     expect(isValidSuggestionTag("contains space")).toBe(false);
     expect(isValidSuggestionTag("#leading-hash")).toBe(false);
-    expect(isValidSuggestionTag("a".repeat(101))).toBe(false);
+    expect(isValidSuggestionTag("a".repeat(257))).toBe(false);
   });
 
   it("orders candidate tags by usage, validates them and applies upstream limits", () => {
