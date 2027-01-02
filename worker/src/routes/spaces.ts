@@ -173,6 +173,32 @@ async function getSpaceRowByUid(c: SpaceContext, spaceUid: string) {
     .first<spaceDB.SpaceRow>();
 }
 
+async function findSpaceInvitationResource(c: SpaceContext, spaceUid: string, username: string) {
+  const space = await getSpaceRowByUid(c, spaceUid);
+  const target = await userDB.findUserByUsername(c.env.DB, username);
+  if (!space || !target) return { status: 404 as const };
+
+  const user = c.get("user");
+  const isInvitee = target.id === user.id;
+  const callerMembership = await spaceDB.getSpaceMember(c.env.DB, space.id, user.id);
+  const isActiveAdmin = Boolean(
+    callerMembership &&
+    callerMembership.status === "ACTIVE" &&
+    callerMembership.row_status === "NORMAL" &&
+    callerMembership.role === "ADMIN",
+  );
+  if (!isInvitee && !isActiveAdmin) return { status: 404 as const };
+  if (isInvitee && target.row_status !== "NORMAL") return { status: 401 as const };
+
+  const invitation = await spaceDB.getSpaceInvitation(c.env.DB, space.id, target.id);
+  if (!invitation || !SPACE_MEMBER_ROLE_VALUES.has(invitation.role)) return { status: 404 as const };
+  return { status: 200 as const, space, target, callerMembership, invitation };
+}
+
+function isActiveSpaceMember(member: spaceDB.SpaceMemberRow | null): member is spaceDB.SpaceMemberRow {
+  return Boolean(member && member.status === "ACTIVE" && member.row_status === "NORMAL" && SPACE_MEMBER_ROLE_VALUES.has(member.role));
+}
+
 async function resolveInvitationNotification(c: SpaceContext, receiverId: number, spaceUid: string, mode: "archive" | "delete") {
   const { results } = await c.env.DB.prepare(
     "SELECT id, message FROM inbox WHERE receiver_id = ? AND json_extract(message, '$.type') = 'SPACE_INVITATION'"
@@ -332,7 +358,7 @@ spaceRoutes.get("/:spaceUid/members/:username", authRequired, async (c) => {
     return c.json({ code: 5, message: "space or membership not found", details: [] }, 404);
   }
   const member = await spaceDB.getSpaceMember(c.env.DB, space.id, target.id);
-  if (!member || member.status !== "ACTIVE") {
+  if (!isActiveSpaceMember(member)) {
     return c.json({ code: 5, message: "space or membership not found", details: [] }, 404);
   }
   return c.json(formatMember(space.uid, member));
@@ -357,7 +383,7 @@ spaceRoutes.patch("/:spaceUid/members/:username", authRequired, async (c) => {
 
   const target = await userDB.findUserByUsername(c.env.DB, parseUsername(c.req.param("username")));
   const member = target ? await spaceDB.getSpaceMember(c.env.DB, space.id, target.id) : null;
-  if (!target || !member || member.status !== "ACTIVE") {
+  if (!target || !isActiveSpaceMember(member)) {
     return c.json({ code: 5, message: "space or membership not found", details: [] }, 404);
   }
   if (member.role === "ADMIN" && role !== "ADMIN" && (await spaceDB.countActiveAdmins(c.env.DB, space.id)) <= 1) {
@@ -440,7 +466,10 @@ spaceRoutes.post("/:spaceUid/invitations", authRequired, async (c) => {
   if (target.row_status !== "NORMAL") {
     return c.json({ code: 9, message: "only active users can be invited to a space", details: [] }, 400);
   }
-  const role = parseRole(invitationInput.role) || "USER";
+  const role = parseRole(invitationInput.role);
+  if (!role) {
+    return c.json({ code: 3, message: "space invitation role must be ADMIN or USER", details: [] }, 400);
+  }
 
   const existing = await spaceDB.getSpaceMember(c.env.DB, space.id, target.id);
   if (existing) {
