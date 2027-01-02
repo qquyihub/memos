@@ -225,6 +225,42 @@ export function findTagMatches(source: string, from = 0, limit = source.length):
   return matches;
 }
 
+/**
+ * Extract tags from Markdown source while ignoring fenced and inline code.
+ * The tag tokenization itself is shared with the official Unicode/Emoji 17
+ * grammar; this lightweight masking keeps the Worker and editor consistent.
+ */
+export function extractMarkdownTags(source: string): string[] {
+  const lines = source.split("\n");
+  let fenceCharacter = "";
+  let fenceLength = 0;
+  const maskedLines = lines.map((line) => {
+    if (!fenceCharacter) {
+      const opening = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+      if (opening) {
+        fenceCharacter = opening[1][0];
+        fenceLength = opening[1].length;
+        return " ".repeat(line.length);
+      }
+      return line;
+    }
+
+    const closingPattern = new RegExp("^ {0,3}" + fenceCharacter + "{" + fenceLength + ",}[ \\t]*$");
+    const masked = " ".repeat(line.length);
+    if (closingPattern.test(line)) {
+      fenceCharacter = "";
+      fenceLength = 0;
+    }
+    return masked;
+  });
+
+  const withoutFencedCode = maskedLines.join("\n");
+  const withoutInlineCode = withoutFencedCode.replace(/(`+)([\\s\\S]*?)\\1/g, (match) =>
+    match.replace(/[^\\n]/g, " "),
+  );
+  return [...new Set(findTagMatches(withoutInlineCode).map((match) => match.value))];
+}
+
 /** Whether `value` written as `#value` scans as exactly one complete tag with nothing left over. */
 export function isCompleteTagValue(value: string): boolean {
   const match = scanTagAt(`#${value}`, 0);
