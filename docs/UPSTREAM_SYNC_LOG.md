@@ -107,7 +107,7 @@
 - Adds a Tag Suggestions Playground that runs the same SuggestTags endpoint as the memo editor, with candidate tags from the administrator's own tag vocabulary.
 - Adds a Transcription Playground with microphone recording and audio-file upload, reusing the same transcription service as the memo editor.
 - Extends API requests with AbortSignal support; closing either playground cancels pending requests, and closing the transcription playground releases microphone resources.
-- Backend and frontend tests/build passed. Cloudflare Workers Builds check failed again with no GitHub annotations; the dashboard build log is required to identify the cause. This PR changes only frontend code and does not modify Worker APIs or D1 migrations. Browser QA remains open.
+- Backend and frontend tests/build passed. Cloudflare Workers Builds check failed again with no GitHub annotations; the dashboard build log is required to identify the cause. PR #23 merged as `bf3634fa06f244fcaca44018a92b9fa6bcae68f4`. This PR changes only frontend code and does not modify Worker APIs or D1 migrations. Browser QA remains open.
 
 ## 记录规则
 
