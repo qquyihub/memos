@@ -11,15 +11,20 @@ describe("AI tag suggestion helpers", () => {
     ]);
   });
 
-  it("ignores hashtags inside fenced and inline code", () => {
+  it("ignores hashtags inside fenced, tilde-fenced and multiline inline code", () => {
     const markdown = [
       "Keep #visible.",
       "`#inline-code`",
+      "``#multiline",
+      "inline-code``",
       "```ts",
       "const example = '#fenced-code';",
       "```",
+      "~~~md",
+      "#tilde-fenced-code",
+      "~~~",
       "Then #another-tag.",
-    ].join("\n");
+    ].join("\\n");
     expect(extractDraftTags(markdown)).toEqual(["visible", "another-tag"]);
   });
 
