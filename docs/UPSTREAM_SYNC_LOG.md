@@ -109,6 +109,16 @@
 - Extends API requests with AbortSignal support; closing either playground cancels pending requests, and closing the transcription playground releases microphone resources.
 - Backend and frontend tests/build passed. Cloudflare Workers Builds check failed again with no GitHub annotations; the dashboard build log is required to identify the cause. PR #23 merged as `bf3634fa06f244fcaca44018a92b9fa6bcae68f4`. This PR changes only frontend code and does not modify Worker APIs or D1 migrations. Browser QA remains open.
 
+### 2027-01-02 — Space member and invitation governance parity (PR #25 candidate)
+
+- Adds the missing single-invitation GET route; an active invitee can read their own invitation and an active Space administrator can read pending invitations for their Space.
+- Reuses one server-side authorization resolver for invitation read, revoke, accept and decline. Only the invitee can accept/decline; only an active Space administrator can revoke.
+- Archived invitees cannot use an old access token to accept invitations. Pending archived-user invitations remain visible to administrators so they can be revoked.
+- Space member detail, role mutation and removal require both ACTIVE membership and a NORMAL user account; collection listing already filters inactive users.
+- Invalid or missing invitation roles are rejected instead of silently defaulting to USER. Last-active-admin demotion and self-removal protections remain enforced.
+- Adds Worker route tests for create/list/get, pending-vs-active visibility, invitation accept/decline/revoke, archive lifecycle, member role governance and last-admin protection.
+- Pending CI. No D1 schema migration, RSS endpoint change or production deployment.
+
 ## 记录规则
 
 每次同步都要写入：
