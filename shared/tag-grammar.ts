@@ -245,7 +245,7 @@ export function extractMarkdownTags(source: string): string[] {
         return " ".repeat(line.length);
       }
 
-      if (/^(?: {4,}|\\t)/.test(line)) {
+      if (/^(?: {4,}|\t)/.test(line)) {
         inIndentedCodeBlock = true;
         return " ".repeat(line.length);
       }
