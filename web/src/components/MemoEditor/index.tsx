@@ -60,7 +60,7 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
   const { data: tagCounts = {} } = useTagCounts(true);
   const [tagSuggestionState, setTagSuggestionState] = useState<AIInlineTagState>();
   const tagSuggestionRequestRef = useRef<AbortController | null>(null);
-  const requestedTagContentRef = useRef<string>();
+  const requestedTagContentRef = useRef<string | undefined>(undefined);
   const [isAudioRecorderOpen, setIsAudioRecorderOpen] = useState(false);
   const [isTranscribingAudio, setIsTranscribingAudio] = useState(false);
 
@@ -264,6 +264,13 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
   }, [canSuggestTags, isSuggestingTags, tagCounts]);
 
   useEffect(() => {
+    if (!state.content.trim() && tagSuggestionState) {
+      tagSuggestionRequestRef.current?.abort();
+      tagSuggestionRequestRef.current = null;
+      requestedTagContentRef.current = undefined;
+      setTagSuggestionState(undefined);
+      return;
+    }
     if (tagSuggestionState?.status === "loading" && requestedTagContentRef.current !== state.content) {
       tagSuggestionRequestRef.current?.abort();
       tagSuggestionRequestRef.current = null;
