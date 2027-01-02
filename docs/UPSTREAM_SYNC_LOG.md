@@ -10,7 +10,7 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | `bf3634fa06f244fcaca44018a92b9fa6bcae68f4`（PR #23 merge 后） |
+| 本仓库 main 检查时 HEAD | `7b8a17c506339c12f9c26197fd408fdf941216f4`（PR #25 merge 后） |
 | 本仓库检查日期 | 2027-01-01 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
@@ -109,7 +109,7 @@
 - Extends API requests with AbortSignal support; closing either playground cancels pending requests, and closing the transcription playground releases microphone resources.
 - Backend and frontend tests/build passed. Cloudflare Workers Builds check failed again with no GitHub annotations; the dashboard build log is required to identify the cause. PR #23 merged as `bf3634fa06f244fcaca44018a92b9fa6bcae68f4`. This PR changes only frontend code and does not modify Worker APIs or D1 migrations. Browser QA remains open.
 
-### 2027-01-02 — Space member and invitation governance parity (PR #25 candidate)
+### 2027-01-02 — Space member and invitation governance parity (PR #25 merged)
 
 - Adds the missing single-invitation GET route; an active invitee can read their own invitation and an active Space administrator can read pending invitations for their Space.
 - Reuses one server-side authorization resolver for invitation read, revoke, accept and decline. Only the invitee can accept/decline; only an active Space administrator can revoke.
@@ -117,7 +117,15 @@
 - Space member detail, role mutation and removal require both ACTIVE membership and a NORMAL user account; collection listing already filters inactive users.
 - Invalid or missing invitation roles are rejected instead of silently defaulting to USER. Last-active-admin demotion and self-removal protections remain enforced.
 - Adds Worker route tests for create/list/get, pending-vs-active visibility, invitation accept/decline/revoke, archive lifecycle, member role governance and last-admin protection.
-- Pending CI. No D1 schema migration, RSS endpoint change or production deployment.
+- Backend TypeScript + 59/59 Worker tests and frontend tests/build passed. Cloudflare Workers Builds check failed as on earlier PRs; it is not evidence of production deployment. PR #25 merged as `7b8a17c506339c12f9c26197fd408fdf941216f4`. No D1 schema migration, RSS endpoint change or production deployment.
+
+### 2027-01-02 — Space hard-delete lifecycle regression (PR #26 candidate)
+
+- Adds API-level coverage for Space deletion authorization: active Space members with USER role are denied, and application-level ADMIN does not bypass Space membership; the Space ADMIN can delete.
+- Verifies the delete path removes Space-scoped memos, attachment rows, share links, reactions, memo relations, invitation inbox records and stored R2 objects while preserving unrelated memos and attachments.
+- This is regression coverage for the existing delete implementation; no production behavior change or schema migration is included.
+- S3 / WebDAV object cleanup remains a deployment-environment acceptance item; backend storage adapter tests do not replace real endpoint validation.
+- Pending CI. No production deployment.
 
 ## 记录规则
 

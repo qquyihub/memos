@@ -1289,6 +1289,136 @@ test("Space member lookup and mutation never expose archived or dangling members
   assert.equal(remove.status, 404);
 });
 
+test("Space deletion is administrator-only and removes scoped data and stored attachment objects", async () => {
+  const created = await request("/api/v1/spaces", {
+    method: "POST",
+    ...asUser("alice", { spaceId: "delete-space", space: { title: "Delete me" } }),
+  });
+  assert.equal(created.status, 200);
+  const space = await created.json();
+  const spaceRow = sqlite.prepare("SELECT id FROM space WHERE uid = 'delete-space'").get();
+  assert.ok(spaceRow);
+
+  const invite = await request("/api/v1/spaces/delete-space/invitations", {
+    method: "POST",
+    ...asUser("alice", { invitee: "users/bob", role: 2 }),
+  });
+  assert.equal(invite.status, 200);
+  const accept = await request("/api/v1/spaces/delete-space/invitations/bob/accept", {
+    method: "POST",
+    ...asUser("bob", {}),
+  });
+  assert.equal(accept.status, 200);
+
+  sqlite.prepare("INSERT INTO memo (id, uid, creator_id, content, visibility, space_id) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(4, "delete-space-memo", 2, "delete with Space", "PRIVATE", spaceRow.id);
+  sqlite.prepare("INSERT INTO memo (id, uid, creator_id, content, visibility) VALUES (?, ?, ?, ?, ?)")
+    .run(5, "outside-space-memo", 2, "keep outside Space", "PUBLIC");
+  addAttachment({ uid: "delete-space-attachment", memoId: 4, creatorId: 2, filename: "space-delete.txt" });
+  addAttachment({ uid: "outside-space-attachment", memoId: 5, creatorId: 2, filename: "outside-space.txt" });
+  sqlite.prepare("INSERT INTO reaction (creator_id, content_id, reaction_type) VALUES (?, ?, ?)")
+    .run(2, "delete-space-memo", "LIKE");
+  sqlite.prepare("INSERT INTO memo_share (uid, memo_id, creator_id) VALUES (?, ?, ?)")
+    .run("delete-space-share", 4, 2);
+  sqlite.prepare("INSERT INTO memo_relation (memo_id, related_memo_id, type) VALUES (?, ?, ?)")
+    .run(4, 5, "REFERENCE");
+
+  const memberDelete = await request("/api/v1/spaces/delete-space", {
+    method: "DELETE",
+    ...asUser("bob", {}),
+  });
+  assert.equal(memberDelete.status, 403);
+
+  const globalAdminDelete = await request("/api/v1/spaces/delete-space", {
+    method: "DELETE",
+    ...asUser("admin", {}),
+  });
+  assert.equal(globalAdminDelete.status, 404);
+
+  const deleted = await request("/api/v1/spaces/delete-space", {
+    method: "DELETE",
+    ...asUser("alice", {}),
+  });
+  assert.equal(deleted.status, 200);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM space WHERE uid = 'delete-space'").get().count, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM memo WHERE id = 4").get().count, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM attachment WHERE uid = 'delete-space-attachment'").get().count, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM reaction WHERE content_id = 'delete-space-memo'").get().count, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM memo_share WHERE uid = 'delete-space-share'").get().count, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM memo_relation WHERE memo_id = 4 OR related_memo_id = 4").get().count, 0);
+  assert.equal(objects.has("delete-space-attachment"), false);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM memo WHERE id = 5 AND uid = 'outside-space-memo'").get().count, 1);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM attachment WHERE uid = 'outside-space-attachment'").get().count, 1);
+  assert.equal(objects.has("outside-space-attachment"), true);
+  assert.equal((await request("/api/v1/spaces/delete-space", asUser("alice"))).status, 404);
+  assert.equal((await request("/api/v1/spaces", asUser("alice")).then((response) => response.json())).spaces.length, 0);
+});
+
+test("Space deletion is administrator-only and removes scoped data and stored attachment objects", async () => {
+  const created = await request("/api/v1/spaces", {
+    method: "POST",
+    ...asUser("alice", { spaceId: "delete-space", space: { title: "Delete me" } }),
+  });
+  assert.equal(created.status, 200);
+  const spaceRow = sqlite.prepare("SELECT id FROM space WHERE uid = 'delete-space'").get();
+  assert.ok(spaceRow);
+
+  const invite = await request("/api/v1/spaces/delete-space/invitations", {
+    method: "POST",
+    ...asUser("alice", { invitee: "users/bob", role: 2 }),
+  });
+  assert.equal(invite.status, 200);
+  const accept = await request("/api/v1/spaces/delete-space/invitations/bob/accept", {
+    method: "POST",
+    ...asUser("bob", {}),
+  });
+  assert.equal(accept.status, 200);
+
+  sqlite.prepare("INSERT INTO memo (id, uid, creator_id, content, visibility, space_id) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(4, "delete-space-memo", 2, "delete with Space", "PRIVATE", spaceRow.id);
+  sqlite.prepare("INSERT INTO memo (id, uid, creator_id, content, visibility) VALUES (?, ?, ?, ?, ?)")
+    .run(5, "outside-space-memo", 2, "keep outside Space", "PUBLIC");
+  addAttachment({ uid: "delete-space-attachment", memoId: 4, creatorId: 2, filename: "space-delete.txt" });
+  addAttachment({ uid: "outside-space-attachment", memoId: 5, creatorId: 2, filename: "outside-space.txt" });
+  sqlite.prepare("INSERT INTO reaction (creator_id, content_id, reaction_type) VALUES (?, ?, ?)")
+    .run(2, "delete-space-memo", "LIKE");
+  sqlite.prepare("INSERT INTO memo_share (uid, memo_id, creator_id) VALUES (?, ?, ?)")
+    .run("delete-space-share", 4, 2);
+  sqlite.prepare("INSERT INTO memo_relation (memo_id, related_memo_id, type) VALUES (?, ?, ?)")
+    .run(4, 5, "REFERENCE");
+
+  const memberDelete = await request("/api/v1/spaces/delete-space", {
+    method: "DELETE",
+    ...asUser("bob", {}),
+  });
+  assert.equal(memberDelete.status, 403);
+
+  const globalAdminDelete = await request("/api/v1/spaces/delete-space", {
+    method: "DELETE",
+    ...asUser("admin", {}),
+  });
+  assert.equal(globalAdminDelete.status, 404);
+
+  const deleted = await request("/api/v1/spaces/delete-space", {
+    method: "DELETE",
+    ...asUser("alice", {}),
+  });
+  assert.equal(deleted.status, 200);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM space WHERE uid = 'delete-space'").get().count, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM memo WHERE id = 4").get().count, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM attachment WHERE uid = 'delete-space-attachment'").get().count, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM reaction WHERE content_id = 'delete-space-memo'").get().count, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM memo_share WHERE uid = 'delete-space-share'").get().count, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM memo_relation WHERE memo_id = 4 OR related_memo_id = 4").get().count, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM inbox WHERE json_extract(message, '$.spaceUid') = 'delete-space'").get().count, 0);
+  assert.equal(objects.has("delete-space-attachment"), false);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM memo WHERE id = 5 AND uid = 'outside-space-memo'").get().count, 1);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM attachment WHERE uid = 'outside-space-attachment'").get().count, 1);
+  assert.equal(objects.has("outside-space-attachment"), true);
+  assert.equal((await request("/api/v1/spaces/delete-space", asUser("alice"))).status, 404);
+  assert.equal((await request("/api/v1/spaces", asUser("alice")).then((response) => response.json())).spaces.length, 0);
+});
+
 test("personal RSS keeps its stable URL and outputs only the latest public normal memos", async () => {
   sqlite.exec(`
     UPDATE memo SET created_ts=100, updated_ts=100 WHERE id=1;
