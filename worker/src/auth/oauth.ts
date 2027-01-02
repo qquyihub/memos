@@ -11,13 +11,57 @@ export async function getIdpByUid(db: D1Database, uid: string): Promise<IdpRow |
   return db.prepare("SELECT * FROM idp WHERE uid = ?").bind(uid).first<IdpRow>();
 }
 
+const SSO_CALLBACK_PATH = "/auth/callback";
+
+/**
+ * Match the callback URI to the origin serving this Worker request.
+ * OAuth authorization codes are bound to their redirect URI; accepting a
+ * caller-selected origin could redeem a code issued for another application.
+ */
+export function validateOAuthRedirectUri(redirectUri: string, instanceOrigin: string): void {
+  let expectedOrigin: string;
+  try {
+    expectedOrigin = new URL(instanceOrigin).origin;
+  } catch {
+    throw new Error("Invalid instance origin for OAuth callback validation");
+  }
+  if (!expectedOrigin || expectedOrigin === "null") {
+    throw new Error("Invalid instance origin for OAuth callback validation");
+  }
+
+  let callback: URL;
+  try {
+    if (typeof redirectUri !== "string" || !redirectUri || redirectUri.trim() !== redirectUri) {
+      throw new Error("Invalid redirect URI");
+    }
+    callback = new URL(redirectUri);
+  } catch {
+    throw new Error("OAuth redirect URI must match this instance's /auth/callback URL");
+  }
+
+  if (
+    callback.origin !== expectedOrigin ||
+    callback.pathname !== SSO_CALLBACK_PATH ||
+    callback.username !== "" ||
+    callback.password !== "" ||
+    callback.search !== "" ||
+    callback.hash !== "" ||
+    redirectUri.includes("?") ||
+    redirectUri.includes("#")
+  ) {
+    throw new Error("OAuth redirect URI must match this instance's /auth/callback URL");
+  }
+}
+
 export async function exchangeOAuthCode(
   db: D1Database,
   idpUid: string,
   code: string,
   redirectUri: string,
+  instanceOrigin: string,
   codeVerifier?: string,
 ): Promise<OAuthUserInfo> {
+  validateOAuthRedirectUri(redirectUri, instanceOrigin);
   const idp = await getIdpByUid(db, idpUid);
   if (!idp) throw new Error("Identity provider not found");
 

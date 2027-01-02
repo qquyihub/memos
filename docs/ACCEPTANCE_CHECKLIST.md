@@ -126,7 +126,7 @@
 - [ ] 删除 Memo 后相关 Embedding 被删除。
 - [ ] 关闭语义搜索后可清理索引。
 - [ ] Webhook 超时、失败和 2xx / 204 行为正确。
-- [ ] SSO 回调 URI 与实例域名校验正确。
+- [x] SSO 登录与身份绑定均拒绝跨来源、错误路径、query / fragment 和非绝对回调 URI；Worker 回归测试验证拒绝时不会向 IdP 交换 code。完整浏览器 OAuth 往返仍待验收。
 
 ## 6. 数据库和 API
 

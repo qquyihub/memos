@@ -92,6 +92,64 @@ function asCookie(username) {
   return { headers: { Cookie: `memos_refresh=${tokens[username].refresh}` } };
 }
 
+function addOAuthProvider(uid = "test-idp") {
+  sqlite.prepare(
+    "INSERT INTO idp (uid, name, type, identifier_filter, config) VALUES (?, ?, ?, ?, ?)",
+  ).run(
+    uid,
+    "Test OAuth",
+    "oauth2",
+    "",
+    JSON.stringify({
+      clientId: "test-client",
+      clientSecret: "test-secret",
+      tokenUrl: "https://idp.test/oauth/token",
+      userInfoUrl: "https://idp.test/oauth/userinfo",
+      fieldMapping: {
+        identifier: "sub",
+        displayName: "name",
+        email: "email",
+        avatarUrl: "avatar_url",
+      },
+    }),
+  );
+}
+
+function mockOAuthProvider(subject) {
+  const originalFetch = globalThis.fetch;
+  let tokenExchanges = 0;
+  globalThis.fetch = async (input) => {
+    const url = new URL(input);
+    if (url.href === "https://idp.test/oauth/token") {
+      tokenExchanges += 1;
+      return new Response(JSON.stringify({ access_token: "test-access-token" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.href === "https://idp.test/oauth/userinfo") {
+      return new Response(JSON.stringify({
+        sub: subject,
+        name: "External User",
+        email: "external@example.test",
+        avatar_url: "https://idp.test/avatar.png",
+      }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    throw new Error("Unexpected OAuth test request");
+  };
+  return {
+    get tokenExchanges() {
+      return tokenExchanges;
+    },
+    restore() {
+      globalThis.fetch = originalFetch;
+    },
+  };
+}
+
 function addAttachment({ uid = "file", mime = "text/plain", memoId = 2, filename = "fixture.txt", creatorId = 2 } = {}) {
   const bytes = new TextEncoder().encode("harmless attachment fixture");
   objects.set(uid, bytes);
@@ -817,6 +875,124 @@ test("demoted administrator JWTs cannot retain privileged access or create users
   assert.equal(create.status, 403);
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM user").get().count, 3);
 });
+
+test("SSO sign-in only exchanges authorization codes for this instance callback URI", async () => {
+  addOAuthProvider();
+  const mock = mockOAuthProvider("external-subject");
+  try {
+    const invalidRedirectUris = [
+      "https://evil.test/auth/callback",
+      "https://memos.test/other",
+      "https://memos.test/auth/callback?next=https://evil.test",
+      "https://memos.test/auth/callback#fragment",
+      "https://user@memos.test/auth/callback",
+      "/auth/callback",
+    ];
+
+    for (const redirectUri of invalidRedirectUris) {
+      const response = await request("/api/v1/auth/signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ssoCredentials: {
+            idpName: "test-idp",
+            code: "authorization-code",
+            redirectUri,
+          },
+        }),
+      });
+      assert.equal(response.status, 400, redirectUri);
+      assert.equal(mock.tokenExchanges, 0, redirectUri);
+    }
+
+    const accepted = await request("/api/v1/auth/signin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ssoCredentials: {
+          idpName: "test-idp",
+          code: "authorization-code",
+          redirectUri: "https://memos.test/auth/callback",
+        },
+      }),
+    });
+    assert.equal(accepted.status, 200);
+    assert.equal(mock.tokenExchanges, 1);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM user_identity WHERE provider = 'test-idp'").get().count, 1);
+  } finally {
+    mock.restore();
+  }
+});
+
+test("SSO account linking rejects a callback URI from another origin before token exchange", async () => {
+  addOAuthProvider();
+  const mock = mockOAuthProvider("external-subject");
+  try {
+    const response = await request("/api/v1/users/alice/linkedIdentities", {
+      method: "POST",
+      ...asUser("alice", {
+        idpName: "test-idp",
+        code: "authorization-code",
+        redirectUri: "https://evil.test/auth/callback",
+      }),
+    });
+    assert.equal(response.status, 400);
+    assert.equal(mock.tokenExchanges, 0);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM user_identity").get().count, 0);
+  } finally {
+    mock.restore();
+  }
+});
+
+test("SSO cannot provision a new account when registration is disabled but existing linked identities can sign in", async () => {
+  addOAuthProvider();
+  sqlite.exec(`
+    INSERT INTO system_setting (name, value)
+    VALUES ('instance/settings/GENERAL', '{"disallowUserRegistration":true}');
+    INSERT INTO user_identity (user_id, provider, extern_uid)
+    VALUES (2, 'test-idp', 'alice-external');
+  `);
+
+  const blockedMock = mockOAuthProvider("new-external-user");
+  try {
+    const blocked = await request("/api/v1/auth/signin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ssoCredentials: {
+          idpName: "test-idp",
+          code: "authorization-code",
+          redirectUri: "https://memos.test/auth/callback",
+        },
+      }),
+    });
+    assert.equal(blocked.status, 403);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM user").get().count, 3);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM user_identity WHERE extern_uid = 'new-external-user'").get().count, 0);
+  } finally {
+    blockedMock.restore();
+  }
+
+  const linkedMock = mockOAuthProvider("alice-external");
+  try {
+    const existing = await request("/api/v1/auth/signin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ssoCredentials: {
+          idpName: "test-idp",
+          code: "authorization-code",
+          redirectUri: "https://memos.test/auth/callback",
+        },
+      }),
+    });
+    assert.equal(existing.status, 200);
+    assert.equal((await existing.json()).user.name, "users/alice");
+  } finally {
+    linkedMock.restore();
+  }
+});
+
 
 for (const state of ["archived", "deleted"]) {
   test(`${state} accounts cannot use refresh cookies to download protected, private, or unattached files`, async () => {

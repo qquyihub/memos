@@ -1,6 +1,6 @@
 # 官方功能对齐矩阵
 
-- 盘点日期：2027-01-02（已核查 PR #4–#29 合并后的 main；下一阶段是 Markdown AST 解析和人工浏览器验收）
+- 盘点日期：2027-01-02（main HEAD `1500f8ea0abd366fb26a8f1affc11a13748264e7`；已纳入 PR #29 与随后文档更新；PR #31 为 SSO 对齐候选）
 - 稳定目标：usememos/memos 26.11.3
 - Preview 参考：26.12.0-rc.2
 - 本文件记录当前分支检查结果；“已有基础”不等于已通过官方行为验收。
@@ -46,7 +46,7 @@
 | Inbox | 评论、提及和 Space 邀请 | worker/src/routes/users.ts、web/src/pages/Inboxes.tsx、UserMenu | 已有基础 | P1 | PR #12 将入口移至账户菜单并保留未读数；视觉验收仍待完成 |
 | 账户与成员 | 用户资料、角色、状态和管理 | worker/src/routes/users.ts | 已有基础 | P1 | 最后管理员、角色变更、归档 |
 | PAT | 创建、查看、撤销及过期 | worker/src/routes/users.ts、worker/src/auth/pat.ts | 部分对齐 | P1 | 哈希存储、过期、撤销、查询成本 |
-| SSO | Identity Provider、登录回调、身份关联 | worker/src/routes/idp.ts、web/src/components/Settings/SSOSection.tsx | 已有基础 | P1 | 回调来源、redirect URI、身份冲突 |
+| SSO | Identity Provider、登录回调、身份关联 | worker/src/routes/idp.ts、worker/src/auth/oauth.ts、web/src/pages/AuthCallback.tsx | 已有基础 | P1 | PR #31 补齐登录与身份绑定共用的实例来源 /auth/callback 校验，并阻止关闭注册后的新 SSO 账号自动创建；已有绑定仍可登录。完整 SSO 浏览器流程、身份冲突并发和多 IdP 场景仍待验收 |
 | Webhook | Memo 事件订阅及投递 | worker/src/webhook.ts、worker/src/db/webhook.ts | 已有基础 | P2 | 重试、签名、超时、204 响应 |
 | 主题与语言 | 明暗主题和多语言 | web/src/themes、web/src/locales | 已有基础 | P1 | 颜色 Token、语言覆盖、持久化 |
 | RSS | 个人、Explore、Space 公开与成员专属订阅 | worker/src/routes/rss.ts、worker/src/routes/space-rss.ts、web/src/pages/SpaceDetail.tsx、wrangler.toml | 已验收 | P1 | 用户已确认 RSS 可正常使用；保留个人、Explore、Space 公开及成员专属 Feed，不在本阶段重复改动 |
