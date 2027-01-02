@@ -10,7 +10,7 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | `3411375f160bf7a0a64455dc88c9a731e4e9968b`（PR #28 merge 后） |
+| 本仓库 main 检查时 HEAD | `6aa429ba353ff8285914bee5c22f44f97d75d13f`（PR #29 merge 后） |
 | 本仓库检查日期 | 2027-01-02 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
@@ -142,14 +142,15 @@
 - Refreshes the repository baseline to PR #27 and records its Backend / Frontend CI success, recurring Cloudflare Workers Builds failure and outstanding browser acceptance.
 - Documentation-only change. Merge commit: `3411375f160bf7a0a64455dc88c9a731e4e9968b`.
 
-### 2027-01-02 — Shared Unicode and Emoji 17 tag grammar (PR #29 candidate)
+### 2027-01-02 — Shared Unicode and Emoji 17 tag grammar (PR #29 merged)
 
 - Imports the official 26.11.3 generated Unicode / Emoji 17 data and tag scanner into `shared/`, using identical parsing behavior in the web editor and Cloudflare Worker.
 - Replaces the previous approximate regex in AI SuggestTags and editor tag extraction with `findTagMatches` / `isCompleteTagValue`.
 - Replaces the legacy Memo payload tag regex with the same Markdown-aware shared extractor so tags shown by the editor and persisted by Memo create/update use the same grammar.
 - Masks fenced code blocks using both backticks and tildes, plus inline code spans, before extracting Markdown tags.
 - Adds tests for ZWJ / flag / keycap Emoji sequences, extension characters, nested tags, the 256 UTF-8-byte limit, code exclusion and persisted Memo payload tags.
-- Pending CI. No D1 migration, RSS change or production deployment.
+- Backend TypeScript and 62/62 Worker tests passed; frontend 25 test files / 163 tests and production build passed. Cloudflare Workers Builds failed without deployment confirmation. PR #29 merged as `6aa429ba353ff8285914bee5c22f44f97d75d13f`. No D1 migration, RSS change or production deployment.
+- Remaining limitation: Markdown extraction uses shared code masking and the official token scanner, but is not yet a full Markdown AST traversal. Link destinations and HTML blocks/comments need dedicated official-parity regression cases.
 
 ## 记录规则
 
