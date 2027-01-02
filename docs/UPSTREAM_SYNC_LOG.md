@@ -119,7 +119,7 @@
 - Adds Worker route tests for create/list/get, pending-vs-active visibility, invitation accept/decline/revoke, archive lifecycle, member role governance and last-admin protection.
 - Backend TypeScript + 59/59 Worker tests and frontend tests/build passed. Cloudflare Workers Builds check failed as on earlier PRs; it is not evidence of production deployment. PR #25 merged as `7b8a17c506339c12f9c26197fd408fdf941216f4`. No D1 schema migration, RSS endpoint change or production deployment.
 
-### 2027-01-02 — Space hard-delete lifecycle regression (PR #26 candidate)
+### 2027-01-02 — Space hard-delete lifecycle regression (PR #26 merged)
 
 - Adds API-level coverage for Space deletion authorization: active Space members with USER role are denied, and application-level ADMIN does not bypass Space membership; the Space ADMIN can delete.
 - Verifies the delete path removes Space-scoped memos, attachment rows, share links, reactions, memo relations, invitation inbox records and stored R2 objects while preserving unrelated memos and attachments.
