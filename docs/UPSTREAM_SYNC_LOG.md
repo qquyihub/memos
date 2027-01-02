@@ -101,7 +101,7 @@
 - Adds OpenAI and Gemini SuggestTags request tests, per-user rate-limit test and Profile redaction / readiness test.
 - Backend typecheck/security regressions and frontend tests/build passed. Cloudflare Workers preview build failed and reported `Not deployed`, consistent with the recurring integration failure on previous PRs. D1 migration `0006` is included and exercised in tests but has not been applied to production. Browser QA remains open; no production deployment.
 
-### 2027-01-01 — AI Playgrounds (PR #23 candidate)
+### 2027-01-01 — AI Playgrounds (PR #23 merged)
 
 - Adds a saved-configuration source label and unsaved-change warning.
 - Adds a Tag Suggestions Playground that runs the same SuggestTags endpoint as the memo editor, with candidate tags from the administrator's own tag vocabulary.
