@@ -1216,7 +1216,7 @@ test("Space invitations can be read, declined and revoked; archived invitees rem
   });
   assert.equal(decline.status, 200);
   assert.equal((await request("/api/v1/spaces/invitation-life/invitations/bob", asUser("alice"))).status, 404);
-  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM space_member WHERE space_id=2 AND user_id=3").get().count, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM space_member WHERE space_id=1 AND user_id=3").get().count, 0);
 
   const second = await inviteBob();
   assert.equal(second.status, 200);
@@ -1247,7 +1247,7 @@ test("Space invitations can be read, declined and revoked; archived invitees rem
     ...asUser("alice", {}),
   });
   assert.equal(revoke.status, 200);
-  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM space_member WHERE space_id=2 AND user_id=3").get().count, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM space_member WHERE space_id=1 AND user_id=3").get().count, 0);
   assert.equal((await request("/api/v1/spaces/invitation-life/invitations", asUser("alice")).then((response) => response.json())).spaceInvitations.length, 0);
 });
 
