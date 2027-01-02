@@ -424,7 +424,7 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
                 error: t("editor.suggest-tags-error"),
                 limited: t("editor.suggest-tags-limit"),
                 empty: t("editor.no-suggested-tags"),
-                retry: t("common.retry"),
+                retry: t("editor.retry-tag-suggestions"),
               }}
             />
           )}
