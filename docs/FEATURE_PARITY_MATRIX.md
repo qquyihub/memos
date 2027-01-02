@@ -1,6 +1,6 @@
 # 官方功能对齐矩阵
 
-- 盘点日期：2027-01-02（已核查 PR #4–#27 合并后的 main；下一阶段补齐 Unicode/Emoji 17 tag grammar）
+- 盘点日期：2027-01-02（已核查 PR #4–#28 合并后的 main；Unicode/Emoji 17 grammar 由 PR #29 开发）
 - 稳定目标：usememos/memos 26.11.3
 - Preview 参考：26.12.0-rc.2
 - 本文件记录当前分支检查结果；“已有基础”不等于已通过官方行为验收。
