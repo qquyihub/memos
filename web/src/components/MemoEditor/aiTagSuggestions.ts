@@ -1,4 +1,4 @@
-import { findTagMatches, isCompleteTagValue } from "../../../../shared/tag-grammar";
+import { extractMarkdownTags, isCompleteTagValue } from "../../../../shared/tag-grammar";
 
 const MAX_CANDIDATE_BYTES = 256;
 
@@ -9,8 +9,7 @@ export function isValidSuggestionTag(tag: string): boolean {
 
 /** Extract tags from Markdown text while excluding code spans and fenced code blocks. */
 export function extractDraftTags(content: string): string[] {
-  const source = content.replace(/```[\\s\\S]*?```/g, " ").replace(/`[^`\\n]*`/g, " ");
-  return [...new Set(findTagMatches(source).map((match) => match.value))];
+  return extractMarkdownTags(content);
 }
 
 /** Candidate ordering and limits mirror the upstream 26.11.3 editor hook. */
