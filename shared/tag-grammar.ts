@@ -234,14 +234,25 @@ export function extractMarkdownTags(source: string): string[] {
   const lines = source.split("\n");
   let fenceCharacter = "";
   let fenceLength = 0;
+  let inIndentedCodeBlock = false;
   const maskedLines = lines.map((line) => {
     if (!fenceCharacter) {
       const opening = /^ {0,3}(`{3,}|~{3,})/.exec(line);
       if (opening) {
         fenceCharacter = opening[1][0];
         fenceLength = opening[1].length;
+        inIndentedCodeBlock = false;
         return " ".repeat(line.length);
       }
+
+      if (/^(?: {4,}|\\t)/.test(line)) {
+        inIndentedCodeBlock = true;
+        return " ".repeat(line.length);
+      }
+      if (inIndentedCodeBlock && line.trim() === "") {
+        return " ".repeat(line.length);
+      }
+      inIndentedCodeBlock = false;
       return line;
     }
 
