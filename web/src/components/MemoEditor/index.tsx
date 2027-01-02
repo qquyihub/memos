@@ -253,7 +253,9 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
       setTagSuggestionState({ status: "ready", tags });
     } catch (error) {
       if (controller.signal.aborted || tagSuggestionRequestRef.current !== controller) return;
-      const message = errorService.getErrorMessage(error) || (error instanceof Error ? error.message : "");
+      const message = typeof error === "object" && error !== null && "serverMessage" in error && typeof error.serverMessage === "string"
+        ? error.serverMessage
+        : errorService.getErrorMessage(error) || (error instanceof Error ? error.message : "");
       const limited = /limit reached|rate limit|too many requests/i.test(message);
       setTagSuggestionState({ status: limited ? "limited" : "error" });
     } finally {
