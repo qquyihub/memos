@@ -77,7 +77,6 @@ const TranscriptionPlayground = ({ open, onOpenChange, source, unsaved }: Props)
 
   useEffect(() => () => {
     request.current?.abort();
-    recorder.resetRecording();
   }, []);
 
   return (
