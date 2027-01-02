@@ -899,14 +899,22 @@ userRoutes.post("/:username/linkedIdentities", authRequired, async (c) => {
 
   let oauthUser;
   try {
-    oauthUser = await exchangeOAuthCode(c.env.DB, idpUid, body.code, body.redirectUri || "", body.codeVerifier);
+    oauthUser = await exchangeOAuthCode(
+      c.env.DB,
+      idpUid,
+      body.code,
+      body.redirectUri || "",
+      new URL(c.req.url).origin,
+      body.codeVerifier,
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to link identity provider";
     console.error("Failed to exchange OAuth code for linked identity:", error);
     const status =
       message.includes("already linked")
         ? 409
-        : message.includes("Identity provider not found") ||
+        : message.includes("OAuth redirect URI") ||
+            message.includes("Identity provider not found") ||
             message.includes("configuration is incomplete") ||
             message.includes("Token exchange failed") ||
             message.includes("OAuth error:") ||
