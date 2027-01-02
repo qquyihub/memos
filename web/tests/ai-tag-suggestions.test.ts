@@ -51,7 +51,7 @@ describe("AI tag suggestion helpers", () => {
     expect(isValidSuggestionTag("👩‍💻")).toBe(true);
     expect(isValidSuggestionTag("🏳️‍🌈")).toBe(true);
     expect(isValidSuggestionTag("1️⃣")).toBe(true);
-    expect(isValidSuggestionTag("🏴\\u{E0067}\\u{E0062}\\u{E0065}\\u{E006E}\\u{E0067}\\u{E007F}")).toBe(true);
+    expect(isValidSuggestionTag("🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}")).toBe(true);
     expect(isValidSuggestionTag("👩‍")).toBe(false);
     expect(isValidSuggestionTag("not/a valid tag/")).toBe(false);
   });
