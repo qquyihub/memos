@@ -38,7 +38,7 @@ describe("AI tag suggestion helpers", () => {
       ["older", 2],
       ["invalid tag", 100],
       ["unicode/路径", 8],
-      ["x".repeat(90), 1],
+      ["汉".repeat(90), 1],
     ]);
     expect(toCandidateTags(counts)).toEqual(["frequent", "unicode/路径", "older"]);
   });
