@@ -446,10 +446,11 @@
       "try-transcription-description": "上傳一段音訊，測試已儲存的轉寫 Provider 和模型。",
       "transcript-empty": "轉寫結果會顯示在這裡。",
       "no-transcript": "未偵測到語音內容。",
-            "record": "錄製音訊",
+      "record": "錄製音訊",
       "upload-audio": "上傳音訊",
       "audio-formats": "支援最大 25 MB 的音訊檔案。",
-      "providers": "Providers"
+      "providers": "Providers",
+      "empty-recording": "沒有錄製到音訊，請重試。"
     },
     "preference": {
       "default-memo-sort-option": "備忘錄顯示時間",
