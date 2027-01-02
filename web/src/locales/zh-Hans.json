@@ -207,7 +207,14 @@
       "trigger": "录制音频",
       "unsupported": "不支持录音",
       "unsupported-description": "此浏览器无法录制备忘录编辑器中的音频。"
-    }
+    },
+    "suggest-tags": "AI 标签建议",
+    "suggesting-tags": "正在生成标签建议...",
+    "suggested-tags-title": "建议标签",
+    "suggest-tags-error": "生成标签建议失败，请重试。",
+    "suggest-tags-limit": "已达到每小时 AI 标签建议次数上限，请稍后再试。",
+    "no-suggested-tags": "没有找到合适的标签建议。",
+    "retry-tag-suggestions": "重试"
   },
   "inbox": {
     "failed-to-load": "加载失败",
@@ -473,7 +480,7 @@
       "try-transcription-description": "上传一段音频，测试已保存的转写 Provider 和模型。",
       "transcript-empty": "转写结果将在此处显示。",
       "no-transcript": "未检测到语音内容。",
-            "record": "录制音频",
+      "record": "录制音频",
       "upload-audio": "上传音频",
       "audio-formats": "支持最大 25 MB 的音频文件。",
       "transcription-title": "语音转写",

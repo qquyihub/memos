@@ -10,8 +10,8 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | `7b8a17c506339c12f9c26197fd408fdf941216f4`（PR #25 merge 后） |
-| 本仓库检查日期 | 2027-01-01 |
+| 本仓库 main 检查时 HEAD | `b27fb154cf152547ff070286f10d9b293561c717`（PR #26 merge 后） |
+| 本仓库检查日期 | 2027-01-02 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
 
@@ -119,13 +119,23 @@
 - Adds Worker route tests for create/list/get, pending-vs-active visibility, invitation accept/decline/revoke, archive lifecycle, member role governance and last-admin protection.
 - Backend TypeScript + 59/59 Worker tests and frontend tests/build passed. Cloudflare Workers Builds check failed as on earlier PRs; it is not evidence of production deployment. PR #25 merged as `7b8a17c506339c12f9c26197fd408fdf941216f4`. No D1 schema migration, RSS endpoint change or production deployment.
 
-### 2027-01-02 — Space hard-delete lifecycle regression (PR #26 candidate)
+### 2027-01-02 — Space hard-delete lifecycle regression (PR #26 merged)
 
 - Adds API-level coverage for Space deletion authorization: active Space members with USER role are denied, and application-level ADMIN does not bypass Space membership; the Space ADMIN can delete.
 - Verifies the delete path removes Space-scoped memos, attachment rows, share links, reactions, memo relations, invitation inbox records and stored R2 objects while preserving unrelated memos and attachments.
 - This is regression coverage for the existing delete implementation; no production behavior change or schema migration is included.
 - S3 / WebDAV object cleanup remains a deployment-environment acceptance item; backend storage adapter tests do not replace real endpoint validation.
 - Pending CI. No production deployment.
+
+### 2027-01-02 — Editor AI tag suggestion interaction parity (PR #27 candidate)
+
+- Replaces the previous append-all-tags editor action with individually accepted suggestion chips, following official 26.11.3 editor behavior.
+- Restricts the action to new top-level Memo drafts; existing Memo edits and comments do not expose this composer-only workflow.
+- Filters invalid and already-present draft tags, sorts candidates by use frequency, limits candidates to 64 and 256 UTF-8 bytes each.
+- Cancels an in-flight request when the draft changes or the editor unmounts; a response for an older draft is never shown for the current draft.
+- Adds explicit loading, error/retry, rate-limit and empty-result states. An empty result becomes retryable after the draft changes.
+- Adds unit tests for Unicode/nested tags, inline/fenced code exclusion, candidate ordering and size/count limits.
+- Pending CI and browser QA. The local Markdown tag scanner intentionally matches the Worker's current accepted tag grammar; exact upstream Unicode/Emoji 17 grammar parity remains a separate refinement item.
 
 ## 记录规则
 

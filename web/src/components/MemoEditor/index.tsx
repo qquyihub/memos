@@ -6,7 +6,8 @@ import { useInstance } from "@/contexts/InstanceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { useTagCounts, userKeys } from "@/hooks/useUserQueries";
-import { useAIFeatures, useSuggestTags } from "@/hooks/useAIQueries";
+import { useAIFeatures } from "@/hooks/useAIQueries";
+import { aiServiceClient } from "@/connect";
 import { handleError } from "@/lib/error";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
@@ -27,6 +28,8 @@ import { errorService, memoService, transcriptionService, validationService } fr
 import { EditorProvider, useEditorContext } from "./state";
 import type { MemoEditorProps } from "./types";
 import type { LocalFile } from "./types/attachment";
+import AIInlineTagSuggestions, { type AIInlineTagState } from "./AIInlineTagSuggestions";
+import { extractDraftTags, isValidSuggestionTag, toCandidateTags } from "./aiTagSuggestions";
 
 const MemoEditor = (props: MemoEditorProps) => (
   <EditorProvider>
@@ -55,13 +58,16 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
   const { memoRelatedSetting } = useInstance();
   const { data: aiFeatures } = useAIFeatures();
   const { data: tagCounts = {} } = useTagCounts(true);
-  const { mutateAsync: suggestTags, isPending: isSuggestingTags } = useSuggestTags();
+  const [tagSuggestionState, setTagSuggestionState] = useState<AIInlineTagState>();
+  const tagSuggestionRequestRef = useRef<AbortController | null>(null);
+  const requestedTagContentRef = useRef<string | undefined>(undefined);
   const [isAudioRecorderOpen, setIsAudioRecorderOpen] = useState(false);
   const [isTranscribingAudio, setIsTranscribingAudio] = useState(false);
 
   const memoName = memo?.name;
   const canTranscribe = Boolean(aiFeatures?.transcription);
-  const canSuggestTags = Boolean(aiFeatures?.tagSuggestions);
+  const canSuggestTags = Boolean(aiFeatures?.tagSuggestions && !memo && !parentMemoName);
+  const isSuggestingTags = tagSuggestionState?.status === "loading";
 
   // Get default visibility from user settings
   const defaultVisibility = userGeneralSetting?.memoVisibility ? convertVisibilityFromString(userGeneralSetting.memoVisibility) : undefined;
@@ -224,44 +230,73 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
     }
   };
 
-  const handleSuggestTags = useCallback(async () => {
+  const handleSuggestTags = useCallback(async (draftContent?: string) => {
     if (!canSuggestTags || isSuggestingTags) return;
     const editor = editorRef.current;
     if (!editor) return;
-    const content = editor.getContent();
-    if (!content.trim()) {
-      toast.error(t("editor.suggest-tags-empty-content"));
-      return;
-    }
+    const content = draftContent ?? editor.getContent();
+    if (!content.trim()) return;
 
-    const candidateTags = Object.entries(tagCounts)
-      .sort((a, b) => Number(b[1]) - Number(a[1]))
-      .slice(0, 64)
-      .map(([tag]) => tag);
+    tagSuggestionRequestRef.current?.abort();
+    const controller = new AbortController();
+    tagSuggestionRequestRef.current = controller;
+    requestedTagContentRef.current = content;
+    setTagSuggestionState({ status: "loading" });
 
     try {
-      const result = await suggestTags({ content, candidateTags });
-      const tags = result.tags.filter((tag): tag is string => typeof tag === "string" && tag.length > 0);
-      if (tags.length === 0) {
-        toast.error(t("editor.suggest-tags-no-results"));
-        return;
-      }
-      if (editor.getContent() !== content) {
-        toast.error(t("editor.suggest-tags-draft-changed"));
-        return;
-      }
-
-      const insertion = tags.map((tag) => "#" + tag).join(" ");
-      const prefix = content.trim().length === 0 ? "" : content.endsWith("\n") ? "" : "\n\n";
-      editor.setCursorPosition(content.length);
-      editor.insertText(insertion, prefix);
-      editor.scrollToCursor();
-      toast.success(t("editor.suggest-tags-added"));
+      const result = await aiServiceClient.suggestTags(
+        { content, candidateTags: toCandidateTags(tagCounts) },
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted || editor.getContent() !== content || tagSuggestionRequestRef.current !== controller) return;
+      const tags = [...new Set(result.tags.filter((tag): tag is string => typeof tag === "string" && isValidSuggestionTag(tag)))].slice(0, 3);
+      setTagSuggestionState({ status: "ready", tags });
     } catch (error) {
-      toast.error(errorService.getErrorMessage(error) || t("editor.suggest-tags-error"));
+      if (controller.signal.aborted || tagSuggestionRequestRef.current !== controller) return;
+      const message = typeof error === "object" && error !== null && "serverMessage" in error && typeof error.serverMessage === "string"
+        ? error.serverMessage
+        : errorService.getErrorMessage(error) || (error instanceof Error ? error.message : "");
+      const limited = /limit reached|rate limit|too many requests/i.test(message);
+      setTagSuggestionState({ status: limited ? "limited" : "error" });
+    } finally {
+      if (tagSuggestionRequestRef.current === controller) tagSuggestionRequestRef.current = null;
     }
-  }, [canSuggestTags, isSuggestingTags, suggestTags, tagCounts, t]);
+  }, [canSuggestTags, isSuggestingTags, tagCounts]);
 
+  useEffect(() => {
+    if (!state.content.trim() && tagSuggestionState) {
+      tagSuggestionRequestRef.current?.abort();
+      tagSuggestionRequestRef.current = null;
+      requestedTagContentRef.current = undefined;
+      setTagSuggestionState(undefined);
+      return;
+    }
+    if (tagSuggestionState?.status === "loading" && requestedTagContentRef.current !== state.content) {
+      tagSuggestionRequestRef.current?.abort();
+      tagSuggestionRequestRef.current = null;
+      setTagSuggestionState(undefined);
+    } else if (
+      tagSuggestionState?.status === "ready" &&
+      tagSuggestionState.tags.length === 0 &&
+      !tagSuggestionState.stale &&
+      requestedTagContentRef.current !== state.content
+    ) {
+      setTagSuggestionState({ ...tagSuggestionState, stale: true });
+    }
+  }, [state.content, tagSuggestionState]);
+
+  useEffect(() => () => tagSuggestionRequestRef.current?.abort(), []);
+
+  const handleAcceptSuggestedTag = useCallback((tag: string) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const content = editor.getContent();
+    if (extractDraftTags(content).includes(tag)) return;
+    const prefix = !content ? "" : content.endsWith("\n") ? "" : "\n\n";
+    editor.setCursorPosition(content.length);
+    editor.insertText("#" + tag, prefix, " ");
+    editor.scrollToCursor();
+  }, []);
   useKeyboard(editorRef, handleSave);
 
   async function handleSave() {
@@ -386,7 +421,31 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
         {/* Metadata and toolbar grouped together at bottom */}
         <div className="w-full flex flex-col gap-2">
           <EditorMetadata memoName={memoName} />
-          <EditorToolbar onSave={handleSave} onCancel={onCancel} memoName={memoName} onAudioRecorderClick={handleAudioRecorderClick} canSuggestTags={canSuggestTags} isSuggestingTags={isSuggestingTags} onSuggestTags={handleSuggestTags} />
+          {canSuggestTags && isInitialized && (
+            <AIInlineTagSuggestions
+              content={state.content}
+              state={tagSuggestionState}
+              onAccept={handleAcceptSuggestedTag}
+              onRetry={() => void handleSuggestTags(state.content)}
+              labels={{
+                title: t("editor.suggested-tags-title"),
+                loading: t("editor.suggesting-tags"),
+                error: t("editor.suggest-tags-error"),
+                limited: t("editor.suggest-tags-limit"),
+                empty: t("editor.no-suggested-tags"),
+                retry: t("editor.retry-tag-suggestions"),
+              }}
+            />
+          )}
+          <EditorToolbar
+            onSave={handleSave}
+            onCancel={onCancel}
+            memoName={memoName}
+            onAudioRecorderClick={handleAudioRecorderClick}
+            canSuggestTags={canSuggestTags}
+            isSuggestingTags={isSuggestingTags}
+            onSuggestTags={() => void handleSuggestTags()}
+          />
         </div>
       </div>
     </>
