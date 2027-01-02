@@ -411,7 +411,7 @@ spaceRoutes.delete("/:spaceUid/members/:username", authRequired, async (c) => {
   }
 
   const member = await spaceDB.getSpaceMember(c.env.DB, space.id, target.id);
-  if (!member || member.status !== "ACTIVE") {
+  if (!isActiveSpaceMember(member)) {
     return c.json({ code: 5, message: "space or membership not found", details: [] }, 404);
   }
   if (member.role === "ADMIN" && (await spaceDB.countActiveAdmins(c.env.DB, space.id)) <= 1) {
