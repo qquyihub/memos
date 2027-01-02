@@ -23,6 +23,7 @@ describe("AI tag suggestion helpers", () => {
       "~~~md",
       "#tilde-fenced-code",
       "~~~",
+      "    #indented-code",
       "Then #another-tag.",
     ].join("\n");
     expect(extractDraftTags(markdown)).toEqual(["visible", "another-tag"]);
