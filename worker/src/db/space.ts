@@ -220,7 +220,7 @@ export async function listSpaceInvitations(db: D1Database, spaceId: number): Pro
     .prepare(
       `SELECT sm.space_id, sm.user_id, sm.role, u.username, u.nickname, u.row_status
        FROM space_member sm JOIN user u ON u.id = sm.user_id
-       WHERE sm.space_id = ? AND sm.status = 'INVITED' AND u.row_status = 'NORMAL'
+       WHERE sm.space_id = ? AND sm.status = 'INVITED'
        ORDER BY u.username ASC`
     )
     .bind(spaceId)
