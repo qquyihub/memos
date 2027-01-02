@@ -211,7 +211,7 @@
       "unsupported-description": "This browser cannot record audio from the memo composer."
     },
     "suggest-tags": "Suggest tags",
-    "suggesting-tags": "Suggesting tags...",
+    "suggesting-tags": "Generating tag suggestions...",
     "suggested-tags-title": "Suggested tags",
     "suggest-tags-error": "Could not generate tag suggestions.",
     "suggest-tags-limit": "The hourly AI tag suggestion limit has been reached. Try again later.",
