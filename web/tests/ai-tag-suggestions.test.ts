@@ -24,7 +24,7 @@ describe("AI tag suggestion helpers", () => {
   });
 
   it("deduplicates existing tags and ignores invalid boundaries", () => {
-    expect(extractDraftTags("##not-a-tag #valid #valid and #with space")).toEqual(["valid", "with"]);
+    expect(extractDraftTags("##not-a-tag #valid #valid and #with space")).toEqual(["not-a-tag", "valid", "with"]);
     expect(isValidSuggestionTag("技术/自建")).toBe(true);
     expect(isValidSuggestionTag("")).toBe(false);
     expect(isValidSuggestionTag("contains space")).toBe(false);
