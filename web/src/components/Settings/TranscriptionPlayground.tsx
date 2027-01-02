@@ -1,20 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AudioRecorderPanel } from "@/components/MemoEditor/components/AudioRecorderPanel";
 import { useAudioRecorder } from "@/components/MemoEditor/hooks/useAudioRecorder";
 import { transcriptionService } from "@/components/MemoEditor/services/transcriptionService";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTranslate } from "@/utils/i18n";
 import PlaygroundSource from "./PlaygroundSource";
 
 type Result = { status: "pending" } | { status: "done"; text: string } | { status: "failed"; message: string };
-type RecorderState = {
-  support: boolean;
-  permission: "unknown" | "granted" | "denied";
-  status: "idle" | "requesting_permission" | "recording" | "error" | "unsupported";
-  elapsedSeconds: number;
-  error?: string;
-};
+type RecorderStatus = "idle" | "requesting_permission" | "recording" | "error" | "unsupported";
 
 interface Props {
   open: boolean;
@@ -28,16 +22,13 @@ const TranscriptionPlayground = ({ open, onOpenChange, source, unsaved }: Props)
   const fileInputRef = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | undefined>(undefined);
   const [result, setResult] = useState<Result>();
+  const [recorderStatus, setRecorderStatus] = useState<RecorderStatus>("idle");
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [recorderError, setRecorderError] = useState<string>();
   const [fromRecording, setFromRecording] = useState(false);
-  const [recorderState, setRecorderState] = useState<RecorderState>({
-    support: false,
-    permission: "unknown",
-    status: "idle",
-    elapsedSeconds: 0,
-  });
   const pending = result?.status === "pending";
 
-  const transcribe = async (file: File, recorded = false) => {
+  const transcribe = async (file: File, recorded: boolean) => {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -48,38 +39,45 @@ const TranscriptionPlayground = ({ open, onOpenChange, source, unsaved }: Props)
       if (!controller.signal.aborted) setResult({ status: "done", text: text.trim() });
     } catch (error) {
       if (!controller.signal.aborted) {
-        setResult({ status: "failed", message: error instanceof Error ? error.message : t("setting.ai.playground-error") });
+        setResult({
+          status: "failed",
+          message: error instanceof Error ? error.message : t("setting.ai.playground-error"),
+        });
       }
+    } finally {
+      if (request.current === controller) request.current = undefined;
     }
   };
 
   const recorder = useAudioRecorder({
-    setAudioRecorderSupport: (support) => setRecorderState((state) => ({ ...state, support })),
-    setAudioRecorderPermission: (permission) => setRecorderState((state) => ({ ...state, permission })),
-    setAudioRecorderStatus: (status) => setRecorderState((state) => ({ ...state, status })),
-    setAudioRecorderElapsed: (elapsedSeconds) => setRecorderState((state) => ({ ...state, elapsedSeconds })),
-    setAudioRecorderError: (error) => setRecorderState((state) => ({ ...state, error })),
-    onRecordingComplete: (localFile) => void transcribe(localFile.file, true),
-    onRecordingEmpty: () => setResult({ status: "failed", message: t("setting.ai.no-transcript") }),
+    setAudioRecorderSupport: () => undefined,
+    setAudioRecorderPermission: () => undefined,
+    setAudioRecorderStatus: setRecorderStatus,
+    setAudioRecorderElapsed: setElapsedSeconds,
+    setAudioRecorderError: setRecorderError,
+    onRecordingComplete: (localFile, mode) => {
+      if (mode === "transcribe") void transcribe(localFile.file, true);
+    },
+    onRecordingEmpty: () => setResult({ status: "failed", message: t("setting.ai.empty-recording") }),
   });
 
-  const busy = pending || recorderState.status === "requesting_permission" || recorderState.status === "recording";
-  const showRecorder = recorderState.status === "requesting_permission" ||
-    recorderState.status === "recording" || (pending && fromRecording);
+  const showRecorder = recorderStatus === "requesting_permission" ||
+    recorderStatus === "recording" ||
+    (pending && fromRecording);
+  const busy = pending || recorderStatus === "requesting_permission" || recorderStatus === "recording";
 
   useEffect(() => {
     if (open) return;
     request.current?.abort();
+    request.current = undefined;
     recorder.resetRecording();
-    setResult((current) => current?.status === "pending" ? undefined : current);
-  // The recorder API is intentionally stable for this close transition.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    setResult(undefined);
+    setFromRecording(false);
   }, [open]);
 
   useEffect(() => () => {
     request.current?.abort();
     recorder.resetRecording();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -91,28 +89,32 @@ const TranscriptionPlayground = ({ open, onOpenChange, source, unsaved }: Props)
         </DialogHeader>
         <div className="flex flex-col gap-3">
           <div className="min-h-36 whitespace-pre-wrap break-words rounded-lg border border-border p-3 text-sm" role="status" aria-busy={busy}>
-            {showRecorder && <span className="text-muted-foreground">{t("setting.ai.transcript-empty")}</span>}
-            {!showRecorder && (!result || pending) && <span className="text-muted-foreground">{t("setting.ai.transcript-empty")}</span>}
-            {!showRecorder && result?.status === "failed" && <span className="text-destructive">{result.message}</span>}
-            {!showRecorder && result?.status === "done" && (result.text || t("setting.ai.no-transcript"))}
+            {(!result || pending) && <span className="text-muted-foreground">{t("setting.ai.transcript-empty")}</span>}
+            {result?.status === "failed" && <span className="text-destructive">{result.message}</span>}
+            {result?.status === "done" && (result.text || t("setting.ai.no-transcript"))}
+            {recorderStatus === "error" && recorderError && <span className="text-destructive">{recorderError}</span>}
           </div>
-          {showRecorder ? (
-            <AudioRecorderPanel
-              audioRecorder={{ status: recorderState.status, elapsedSeconds: recorderState.elapsedSeconds }}
-              mediaStream={recorder.recordingStream}
-              onStop={() => recorder.stopRecording("transcribe")}
-              onCancel={recorder.resetRecording}
-              isTranscribing={pending}
-            />
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                {recorderState.status !== "unsupported" && (
+          <div className="flex flex-wrap items-center gap-2">
+            {showRecorder ? (
+              <AudioRecorderPanel
+                audioRecorder={{ status: recorderStatus, elapsedSeconds }}
+                mediaStream={recorder.recordingStream}
+                onStop={() => recorder.stopRecording("transcribe")}
+                onCancel={() => {
+                  recorder.resetRecording();
+                  setFromRecording(false);
+                }}
+                isTranscribing={pending}
+              />
+            ) : (
+              <>
+                {recorderStatus !== "unsupported" && (
                   <Button
-                    variant="outline"
                     disabled={busy}
                     onClick={() => {
                       setResult(undefined);
+                      setRecorderError(undefined);
+                      setFromRecording(true);
                       void recorder.startRecording();
                     }}
                   >
@@ -122,23 +124,22 @@ const TranscriptionPlayground = ({ open, onOpenChange, source, unsaved }: Props)
                 <Button variant="outline" disabled={busy} onClick={() => fileInputRef.current?.click()}>
                   {t("setting.ai.upload-audio")}
                 </Button>
-              </div>
-              <PlaygroundSource source={source} unsaved={unsaved} />
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="audio/*"
-                hidden
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (file) void transcribe(file, false);
-                }}
-              />
-            </div>
-          )}
-          {recorderState.error && <p className="text-xs text-destructive">{recorderState.error}</p>}
+              </>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="audio/*"
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void transcribe(file, false);
+              }}
+            />
+          </div>
           <p className="text-xs text-muted-foreground">{t("setting.ai.audio-formats")}</p>
+          <PlaygroundSource source={source} unsaved={unsaved} />
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>{t("common.close")}</Button>
