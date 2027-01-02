@@ -158,3 +158,13 @@
 - Added a Worker regression test covering Space placement, PUBLIC versus SPACE visibility, and malformed filter rejection; added frontend Place context state tests.
 - Backend type/security checks passed, including Worker tests 41/41; frontend tests and production build passed. The Cloudflare Workers Build check failed without GitHub annotations or an actionable reason. This check has also failed on earlier merged PRs (#11 and #12), so it is tracked as a separate Cloudflare integration/deployment issue rather than treated as a code-test failure.
 - PR #13 merged to main as `c42e14bd59895063c9d7bb637748db1a7bfed7ca`. It is a partial code increment, not fully accepted until browser tests verify switching, reload persistence, calendar, map and attachment behavior. No production D1 migration or manual deployment is performed.
+
+
+### 2027-01-02 — SSO callback and account-provisioning parity (PR #25 candidate)
+
+- Upstream baseline: usememos/memos@26.11.3, specifically server/api/auth_service_sso.go and server/api/test/auth_service_sso_redirect_test.go.
+- The upstream validates the SSO callback against the configured instance origin and fixed /auth/callback path before exchanging an authorization code. The Cloudflare edition derives the current public origin from the incoming Worker request (the same origin used by the browser REST client), then applies the same fixed callback-path restriction to both sign-in and linked-identity creation.
+- When disallowUserRegistration is enabled, an already linked SSO identity remains able to sign in, while an unknown external identity cannot provision a new account.
+- Added Worker regressions for foreign origins, wrong callback paths, query / fragment, user-info authority, relative URLs, no token exchange on invalid callbacks, linked-identity callback validation, and disabled-registration behavior.
+- This change does not alter D1 schema, existing user identities, RSS endpoints, storage bindings, or Cloudflare deployment configuration.
+- Validation status at branch creation: automated CI pending; browser-based OAuth round-trip and production deployment are not claimed complete.
