@@ -6,7 +6,8 @@ import { useInstance } from "@/contexts/InstanceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { useTagCounts, userKeys } from "@/hooks/useUserQueries";
-import { useAIFeatures, useSuggestTags } from "@/hooks/useAIQueries";
+import { useAIFeatures } from "@/hooks/useAIQueries";
+import { aiServiceClient } from "@/connect";
 import { handleError } from "@/lib/error";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
@@ -27,6 +28,8 @@ import { errorService, memoService, transcriptionService, validationService } fr
 import { EditorProvider, useEditorContext } from "./state";
 import type { MemoEditorProps } from "./types";
 import type { LocalFile } from "./types/attachment";
+import AIInlineTagSuggestions, { type AIInlineTagState } from "./AIInlineTagSuggestions";
+import { extractDraftTags, toCandidateTags } from "./aiTagSuggestions";
 
 const MemoEditor = (props: MemoEditorProps) => (
   <EditorProvider>
@@ -55,13 +58,16 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
   const { memoRelatedSetting } = useInstance();
   const { data: aiFeatures } = useAIFeatures();
   const { data: tagCounts = {} } = useTagCounts(true);
-  const { mutateAsync: suggestTags, isPending: isSuggestingTags } = useSuggestTags();
+  const [tagSuggestionState, setTagSuggestionState] = useState<AIInlineTagState>();
+  const tagSuggestionRequestRef = useRef<AbortController | null>(null);
+  const requestedTagContentRef = useRef<string>();
   const [isAudioRecorderOpen, setIsAudioRecorderOpen] = useState(false);
   const [isTranscribingAudio, setIsTranscribingAudio] = useState(false);
 
   const memoName = memo?.name;
   const canTranscribe = Boolean(aiFeatures?.transcription);
-  const canSuggestTags = Boolean(aiFeatures?.tagSuggestions);
+  const canSuggestTags = Boolean(aiFeatures?.tagSuggestions && !memo && !parentMemoName);
+  const isSuggestingTags = tagSuggestionState?.status === "loading";
 
   // Get default visibility from user settings
   const defaultVisibility = userGeneralSetting?.memoVisibility ? convertVisibilityFromString(userGeneralSetting.memoVisibility) : undefined;
