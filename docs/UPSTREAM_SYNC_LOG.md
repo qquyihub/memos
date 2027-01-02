@@ -127,6 +127,16 @@
 - S3 / WebDAV object cleanup remains a deployment-environment acceptance item; backend storage adapter tests do not replace real endpoint validation.
 - Pending CI. No production deployment.
 
+### 2027-01-02 — Editor AI tag suggestion interaction parity (PR #27 candidate)
+
+- Replaces the previous append-all-tags editor action with individually accepted suggestion chips, following official 26.11.3 editor behavior.
+- Restricts the action to new top-level Memo drafts; existing Memo edits and comments do not expose this composer-only workflow.
+- Filters invalid and already-present draft tags, sorts candidates by use frequency, limits candidates to 64 and 256 UTF-8 bytes each.
+- Cancels an in-flight request when the draft changes or the editor unmounts; a response for an older draft is never shown for the current draft.
+- Adds explicit loading, error/retry, rate-limit and empty-result states. An empty result becomes retryable after the draft changes.
+- Adds unit tests for Unicode/nested tags, inline/fenced code exclusion, candidate ordering and size/count limits.
+- Pending CI and browser QA. The local Markdown tag scanner intentionally matches the Worker's current accepted tag grammar; exact upstream Unicode/Emoji 17 grammar parity remains a separate refinement item.
+
 ## 记录规则
 
 每次同步都要写入：
