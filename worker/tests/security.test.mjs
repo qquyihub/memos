@@ -630,7 +630,7 @@ test("AI tag suggestions use the configured OpenAI provider and only return vali
   globalThis.fetch = async (input, init) => {
     captured = { url: String(input), init };
     return new Response(JSON.stringify({
-      choices: [{ message: { content: JSON.stringify({ tags: ["work", "existing", "new-tag"] }) } }],
+      choices: [{ message: { content: JSON.stringify({ tags: ["work", "existing", "new-tag", "C++", "🏳️‍🌈", "1️⃣"] }) } }],
     }), { status: 200, headers: { "Content-Type": "application/json" } });
   };
 
@@ -638,19 +638,19 @@ test("AI tag suggestions use the configured OpenAI provider and only return vali
     const response = await request("/api/v1/ai:suggestTags", {
       method: "POST",
       ...asUser("alice", {
-        content: "A note about the project. #existing",
-        candidateTags: ["work", "existing", "personal"],
+        content: "A note about the project. #existing #👩‍💻 `#inline`\\n```md\\n#fenced\\n```",
+        candidateTags: ["work", "existing", "personal", "has space", "C++", "🏳️‍🌈", "1️⃣", "a".repeat(257)],
       }),
     });
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { tags: ["work"] });
+    assert.deepEqual(await response.json(), { tags: ["work", "C++", "🏳️‍🌈"] });
     assert.equal(captured.url, "https://api.example.com/v1/chat/completions");
     assert.equal(captured.init.headers.get("Authorization"), "Bearer sk-text-secret");
     const requestBody = JSON.parse(captured.init.body);
     assert.equal(requestBody.model, "gpt-4.1-mini");
     const prompt = JSON.parse(requestBody.messages[1].content);
-    assert.deepEqual(prompt.existingTags, ["existing"]);
-    assert.deepEqual(prompt.candidateTags, ["work", "personal"]);
+    assert.deepEqual(prompt.existingTags, ["existing", "👩‍💻"]);
+    assert.deepEqual(prompt.candidateTags, ["work", "personal", "C++", "🏳️‍🌈", "1️⃣"]);
   } finally {
     globalThis.fetch = originalFetch;
   }
