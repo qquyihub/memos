@@ -127,7 +127,7 @@
 - S3 / WebDAV object cleanup remains a deployment-environment acceptance item; backend storage adapter tests do not replace real endpoint validation.
 - Pending CI. No production deployment.
 
-### 2027-01-02 — Editor AI tag suggestion interaction parity (PR #27 candidate)
+### 2027-01-02 — Editor AI tag suggestion interaction parity (PR #27 merged)
 
 - Replaces the previous append-all-tags editor action with individually accepted suggestion chips, following official 26.11.3 editor behavior.
 - Restricts the action to new top-level Memo drafts; existing Memo edits and comments do not expose this composer-only workflow.
