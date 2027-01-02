@@ -473,11 +473,12 @@
       "try-transcription-description": "上传一段音频，测试已保存的转写 Provider 和模型。",
       "transcript-empty": "转写结果将在此处显示。",
       "no-transcript": "未检测到语音内容。",
-            "record": "录制音频",
+      "record": "录制音频",
       "upload-audio": "上传音频",
       "audio-formats": "支持最大 25 MB 的音频文件。",
       "transcription-title": "语音转写",
-      "cloudflare-ai-description": "AI 功能由 Cloudflare Workers AI 提供。音频转写使用运行在 Cloudflare 边缘网络上的 Whisper 模型。"
+      "cloudflare-ai-description": "AI 功能由 Cloudflare Workers AI 提供。音频转写使用运行在 Cloudflare 边缘网络上的 Whisper 模型。",
+      "empty-recording": "没有录制到音频，请重试。"
     },
     "preference": {
       "appearance-description": "选择当前账号使用的界面语言和外观主题。",
