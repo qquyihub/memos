@@ -403,7 +403,7 @@ const SUGGEST_TAGS_MAX_PER_HOUR = 30;
 
 function isValidSuggestionTag(tag: string): boolean {
   const byteLength = new TextEncoder().encode(tag).byteLength;
-  return byteLength > 0 && byteLength <= 256 && isCompleteTagValue(tag);
+  return byteLength > 0 && byteLength <= SUGGEST_TAGS_MAX_CANDIDATE_BYTES && isCompleteTagValue(tag);
 }
 
 function extractDraftTags(content: string): string[] {
