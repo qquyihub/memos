@@ -1,6 +1,6 @@
 # 官方功能对齐矩阵
 
-- 盘点日期：2027-01-02（已核查 PR #4–#26 合并后的 main；编辑器 AI 标签建议交互由 PR #27 开发）
+- 盘点日期：2027-01-02（已核查 PR #4–#27 合并后的 main；下一阶段补齐 Unicode/Emoji 17 tag grammar）
 - 稳定目标：usememos/memos 26.11.3
 - Preview 参考：26.12.0-rc.2
 - 本文件记录当前分支检查结果；“已有基础”不等于已通过官方行为验收。
@@ -34,8 +34,8 @@
 | Spaces | 单个 Space 一条共享时间线、成员角色和邀请 | worker/src/routes/spaces.ts、worker/src/db/space.ts、web/src/pages/SpaceTimeline.tsx、web/src/pages/SpaceDetail.tsx | 部分对齐 | P0 | PR #25 已补齐单条邀请读取、归档邀请管理员列出/撤销、成员归档状态校验、严格角色验证和邀请生命周期回归；PR #26 增加 Space 删除的授权与 DB/R2 对象清理回归；仍需多成员浏览器验收及 S3/WebDAV 清理验证 |
 | Space 排序 | 26.11.3 基线的统一 Space 选择 | 当前 Space 列表与切换逻辑 | 待评估 | P2 | 位置切换、长列表、键盘操作 |
 | 标签 | 提取、筛选、统计和导航 | web/src/components/TagTree.tsx、MemoFilters | 已有基础 | P1 | 计数范围、标签规则、大小写 |
-| AI 标签建议 | 草稿生成建议并偏好常用标签 | worker/src/routes/ai.ts、web/src/components/MemoEditor/aiTagSuggestions.ts、AIInlineTagSuggestions.tsx | 部分对齐 | P1 | PR #22 完成 SuggestTags API、Provider 模型配置、用户限流和基础编辑器入口；PR #27 改为逐项接受 chip，补充草稿已有 tag 过滤、请求取消、错误/限流/空结果重试；官方完整 Unicode/Emoji 17 grammar、浏览器验收仍待完成 |
-| AI Provider | 多 Provider 类型、模型目录、连通性检查、Playground | worker/src/routes/ai.ts、instance.ts、web/src/connect.ts、web/src/hooks/useAIQueries.ts、web/src/components/Settings/AISection.tsx | 部分对齐 | P1 | PR #17 完成 API Key 只写不读及旧缓存隔离；PR #18 完成 8 种 Provider 类型目录 API；PR #19 完成管理员模型列表 API与前端 hooks；PR #20 完成服务端 Provider 校验、密钥复用规则、连接检查和管理员访问控制；PR #21 完成多 Provider 设置 UI、文本生成/转写模型选择及 OpenAI / Gemini 外部转写；PR #22 完成文本生成 Provider 配置、SuggestTags API、编辑器入口、Profile 功能标记与用户限流；PR #23 已增加标签建议与语音转写 Playground；PR #27 将编辑器结果改为逐项接受的标签 chip，补齐草稿 tag 排除、请求取消、错误/限流状态和空结果重试；仍需浏览器验收与更精确的官方 Markdown tag grammar 对齐 |
+| AI 标签建议 | 草稿生成建议并偏好常用标签 | worker/src/routes/ai.ts、web/src/components/MemoEditor/aiTagSuggestions.ts、AIInlineTagSuggestions.tsx | 部分对齐 | P1 | PR #22 完成 SuggestTags API、Provider 模型配置、用户限流和基础编辑器入口；PR #27 已实现逐项接受 chip，补充草稿已有 tag 过滤、请求取消、错误/限流/空结果重试；官方完整 Unicode/Emoji 17 grammar 与浏览器验收仍待完成 |
+| AI Provider | 多 Provider 类型、模型目录、连通性检查、Playground | worker/src/routes/ai.ts、instance.ts、web/src/connect.ts、web/src/hooks/useAIQueries.ts、web/src/components/Settings/AISection.tsx | 部分对齐 | P1 | PR #17 完成 API Key 只写不读及旧缓存隔离；PR #18 完成 8 种 Provider 类型目录 API；PR #19 完成管理员模型列表 API与前端 hooks；PR #20 完成服务端 Provider 校验、密钥复用规则、连接检查和管理员访问控制；PR #21 完成多 Provider 设置 UI、文本生成/转写模型选择及 OpenAI / Gemini 外部转写；PR #22 完成文本生成 Provider 配置、SuggestTags API、编辑器入口、Profile 功能标记与用户限流；PR #23 已增加标签建议与语音转写 Playground；PR #27 已将编辑器结果改为逐项接受的标签 chip，补齐草稿 tag 排除、请求取消、错误/限流状态和空结果重试；仍需浏览器验收与更精确的官方 Markdown tag grammar 对齐 |
 | 音频转写 | 录音上传并返回转写文字 | worker/src/routes/ai.ts | 已有基础 | P2 | 文件限制、模型失败、语言、重试 |
 | 日历 | 月视图、日期跳转、同日多条 Memo，并遵循当前作者或 Space Place | web/src/pages/Calendar.tsx、calendar-utils.ts、PlaceContext、buildMemoCreatorFilter | 部分对齐 | P1 | PR #13 增加 Space 过滤；PR #15 补 Home 作者过滤；PR #16 补完整月份分页与本地化 +N more；仍需浏览器验收时间基准、月选择器与完整布局 |
 | 地图 | 带位置 Memo 的地图展示，并遵循当前作者或 Space Place | web/src/pages/Map.tsx、UserMemoMap、PlaceContext | 部分对齐 | P2 | PR #13 增加 Space 过滤；PR #15 补 Home 作者过滤；仍需验收聚合、定位范围和加载状态 |

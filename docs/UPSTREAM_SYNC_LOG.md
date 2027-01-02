@@ -10,7 +10,7 @@
 | 稳定版本发布日期 | 2026-11-28 |
 | Preview 参考 | 26.12.0-rc.2 |
 | Preview 发布日期 | 2026-12-22 |
-| 本仓库 main 检查时 HEAD | `b27fb154cf152547ff070286f10d9b293561c717`（PR #26 merge 后） |
+| 本仓库 main 检查时 HEAD | `a66c5c9e9323b1d556d459a990d4f020adaa952e`（PR #27 merge 后） |
 | 本仓库检查日期 | 2027-01-02 |
 
 当前基线仅说明计划依据，不代表本项目已经完成对应版本的功能对齐。
@@ -127,7 +127,7 @@
 - S3 / WebDAV object cleanup remains a deployment-environment acceptance item; backend storage adapter tests do not replace real endpoint validation.
 - Pending CI. No production deployment.
 
-### 2027-01-02 — Editor AI tag suggestion interaction parity (PR #27 candidate)
+### 2027-01-02 — Editor AI tag suggestion interaction parity (PR #27 merged)
 
 - Replaces the previous append-all-tags editor action with individually accepted suggestion chips, following official 26.11.3 editor behavior.
 - Restricts the action to new top-level Memo drafts; existing Memo edits and comments do not expose this composer-only workflow.
@@ -135,7 +135,7 @@
 - Cancels an in-flight request when the draft changes or the editor unmounts; a response for an older draft is never shown for the current draft.
 - Adds explicit loading, error/retry, rate-limit and empty-result states. An empty result becomes retryable after the draft changes.
 - Adds unit tests for Unicode/nested tags, inline/fenced code exclusion, candidate ordering and size/count limits.
-- Pending CI and browser QA. The local Markdown tag scanner intentionally matches the Worker's current accepted tag grammar; exact upstream Unicode/Emoji 17 grammar parity remains a separate refinement item.
+- Backend TypeScript/security regressions and frontend tests/build passed. Cloudflare Workers Builds check failed without deployment confirmation, consistent with earlier PRs. PR #27 merged as `a66c5c9e9323b1d556d459a990d4f020adaa952e`. Browser QA remains open. The local Markdown tag scanner intentionally matches the Worker's current accepted tag grammar; exact upstream Unicode/Emoji 17 grammar parity remains a separate refinement item.
 
 ## 记录规则
 
