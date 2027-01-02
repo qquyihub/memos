@@ -209,7 +209,14 @@
       "trigger": "Record audio",
       "unsupported": "Audio recording unsupported",
       "unsupported-description": "This browser cannot record audio from the memo composer."
-    }
+    },
+    "suggest-tags": "Suggest tags",
+    "suggesting-tags": "Suggesting tags...",
+    "suggested-tags-title": "Suggested tags",
+    "suggest-tags-error": "Could not generate tag suggestions.",
+    "suggest-tags-limit": "The hourly AI tag suggestion limit has been reached. Try again later.",
+    "no-suggested-tags": "No relevant tags were suggested.",
+    "retry-tag-suggestions": "Try again"
   },
   "inbox": {
     "failed-to-load": "Failed to load inbox item",
