@@ -512,7 +512,8 @@
       "transcription-warning-no-key": "The selected provider has no API key set. Edit the integration above to add one.",
       "transcription-enable": "Enable AI transcription",
       "transcription-enable-tooltip": "Enable audio transcription using Cloudflare Workers AI",
-      "cloudflare-ai-description": "AI features are powered by Cloudflare Workers AI. Audio transcription uses the Whisper model running on Cloudflare's edge network."
+      "cloudflare-ai-description": "AI features are powered by Cloudflare Workers AI. Audio transcription uses the Whisper model running on Cloudflare's edge network.",
+      "empty-recording": "No audio was recorded. Try again."
     },
     "instance": {
       "access-description": "Control sign-up, authentication, profile editing, and calendar defaults for this instance.",
