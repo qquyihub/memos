@@ -92,11 +92,19 @@ authRoutes.post("/signin", async (c) => {
 
     let oauthUser;
     try {
-      oauthUser = await exchangeOAuthCode(c.env.DB, idpUid, code, effectiveRedirectUri, effectiveCodeVerifier);
+      oauthUser = await exchangeOAuthCode(
+        c.env.DB,
+        idpUid,
+        code,
+        effectiveRedirectUri,
+        new URL(c.req.url).origin,
+        effectiveCodeVerifier,
+      );
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to authenticate with identity provider";
       console.error("Failed to exchange OAuth code during sign-in:", error);
       const status =
+        message.includes("OAuth redirect URI") ||
         message.includes("Identity provider not found") ||
         message.includes("configuration is incomplete") ||
         message.includes("Token exchange failed") ||
@@ -117,6 +125,14 @@ authRoutes.post("/signin", async (c) => {
     if (identity) {
       user = await findUserById(c.env.DB, identity.user_id);
     } else {
+      const generalSetting = await getGeneralSetting(c.env.DB);
+      if (generalSetting.disallowUserRegistration) {
+        return c.json(
+          createErrorBody("User registration is disabled", { errorKey: "message.user-registration-disabled" }),
+          403,
+        );
+      }
+
       let username = sanitizeUsername(oauthUser.identifier);
       const existing = await findUserByUsername(c.env.DB, username);
       if (existing) {

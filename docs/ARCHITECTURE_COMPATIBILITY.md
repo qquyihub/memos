@@ -243,6 +243,7 @@ Workers AI 转写可以继续作为本项目默认的可选 Provider，但不能
 ## 10. 安全基线
 
 - 认证和授权必须在 Worker 服务端执行。
+- SSO OAuth code exchange 和 linked identity binding 必须校验 redirect URI：origin 与当前 Worker 请求 origin 完全一致，path 固定为 /auth/callback，禁止 userinfo、query 和 fragment；登录与绑定共用校验。关闭用户注册时，只允许已绑定身份登录，不得自动 provision 新用户。
 - 所有 Memo 查询必须按 visibility 和当前用户空间成员关系过滤。
 - 附件访问必须重新确认 Memo / Space 权限。
 - Markdown / HTML / Mermaid 输出必须经过安全渲染和清洗。
