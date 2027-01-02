@@ -255,8 +255,8 @@ export function extractMarkdownTags(source: string): string[] {
   });
 
   const withoutFencedCode = maskedLines.join("\n");
-  const withoutInlineCode = withoutFencedCode.replace(/(`+)([\\s\\S]*?)\\1/g, (match) =>
-    match.replace(/[^\\n]/g, " "),
+  const withoutInlineCode = withoutFencedCode.replace(/(`+)([\s\S]*?)\1/g, (match) =>
+    match.replace(/[^\n]/g, " "),
   );
   return [...new Set(findTagMatches(withoutInlineCode).map((match) => match.value))];
 }
