@@ -261,6 +261,33 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
     }
   }, [canSuggestTags, isSuggestingTags, tagCounts]);
 
+  useEffect(() => {
+    if (tagSuggestionState?.status === "loading" && requestedTagContentRef.current !== state.content) {
+      tagSuggestionRequestRef.current?.abort();
+      tagSuggestionRequestRef.current = null;
+      setTagSuggestionState(undefined);
+    } else if (
+      tagSuggestionState?.status === "ready" &&
+      tagSuggestionState.tags.length === 0 &&
+      !tagSuggestionState.stale &&
+      requestedTagContentRef.current !== state.content
+    ) {
+      setTagSuggestionState({ ...tagSuggestionState, stale: true });
+    }
+  }, [state.content, tagSuggestionState]);
+
+  useEffect(() => () => tagSuggestionRequestRef.current?.abort(), []);
+
+  const handleAcceptSuggestedTag = useCallback((tag: string) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const content = editor.getContent();
+    if (extractDraftTags(content).includes(tag)) return;
+    const prefix = !content ? "" : content.endsWith("\n") ? "" : "\n\n";
+    editor.setCursorPosition(content.length);
+    editor.insertText("#" + tag, prefix, " ");
+    editor.scrollToCursor();
+  }, []);
   useKeyboard(editorRef, handleSave);
 
   async function handleSave() {
