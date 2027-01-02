@@ -1314,18 +1314,8 @@ test("Space deletion is administrator-only and removes scoped data and stored at
     .run(4, "delete-space-memo", 2, "delete with Space", "PRIVATE", spaceRow.id);
   sqlite.prepare("INSERT INTO memo (id, uid, creator_id, content, visibility) VALUES (?, ?, ?, ?, ?)")
     .run(5, "outside-space-memo", 2, "keep outside Space", "PUBLIC");
-  const attachmentPath = addAttachment({
-    uid: "delete-space-attachment",
-    memoId: 4,
-    creatorId: 2,
-    filename: "space-delete.txt",
-  });
-  const outsideAttachmentPath = addAttachment({
-    uid: "outside-space-attachment",
-    memoId: 5,
-    creatorId: 2,
-    filename: "outside-space.txt",
-  });
+  addAttachment({ uid: "delete-space-attachment", memoId: 4, creatorId: 2, filename: "space-delete.txt" });
+  addAttachment({ uid: "outside-space-attachment", memoId: 5, creatorId: 2, filename: "outside-space.txt" });
   sqlite.prepare("INSERT INTO reaction (creator_id, content_id, reaction_type) VALUES (?, ?, ?)")
     .run(2, "delete-space-memo", "LIKE");
   sqlite.prepare("INSERT INTO memo_share (uid, memo_id, creator_id) VALUES (?, ?, ?)")
@@ -1362,8 +1352,6 @@ test("Space deletion is administrator-only and removes scoped data and stored at
   assert.equal(objects.has("outside-space-attachment"), true);
   assert.equal((await request("/api/v1/spaces/delete-space", asUser("alice"))).status, 404);
   assert.equal((await request("/api/v1/spaces", asUser("alice")).then((response) => response.json())).spaces.length, 0);
-  assert.ok(attachmentPath.includes("delete-space-attachment"));
-  assert.ok(outsideAttachmentPath.includes("outside-space-attachment"));
 });
 
 test("personal RSS keeps its stable URL and outputs only the latest public normal memos", async () => {
