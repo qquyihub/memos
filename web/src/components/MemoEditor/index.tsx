@@ -412,7 +412,31 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
         {/* Metadata and toolbar grouped together at bottom */}
         <div className="w-full flex flex-col gap-2">
           <EditorMetadata memoName={memoName} />
-          <EditorToolbar onSave={handleSave} onCancel={onCancel} memoName={memoName} onAudioRecorderClick={handleAudioRecorderClick} canSuggestTags={canSuggestTags} isSuggestingTags={isSuggestingTags} onSuggestTags={handleSuggestTags} />
+          {canSuggestTags && isInitialized && (
+            <AIInlineTagSuggestions
+              content={state.content}
+              state={tagSuggestionState}
+              onAccept={handleAcceptSuggestedTag}
+              onRetry={() => void handleSuggestTags(state.content)}
+              labels={{
+                title: t("editor.suggested-tags-title"),
+                loading: t("editor.suggesting-tags"),
+                error: t("editor.suggest-tags-error"),
+                limited: t("editor.suggest-tags-limit"),
+                empty: t("editor.no-suggested-tags"),
+                retry: t("common.retry"),
+              }}
+            />
+          )}
+          <EditorToolbar
+            onSave={handleSave}
+            onCancel={onCancel}
+            memoName={memoName}
+            onAudioRecorderClick={handleAudioRecorderClick}
+            canSuggestTags={canSuggestTags}
+            isSuggestingTags={isSuggestingTags}
+            onSuggestTags={() => void handleSuggestTags()}
+          />
         </div>
       </div>
     </>
