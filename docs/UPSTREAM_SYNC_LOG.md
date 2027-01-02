@@ -135,7 +135,7 @@
 - Cancels an in-flight request when the draft changes or the editor unmounts; a response for an older draft is never shown for the current draft.
 - Adds explicit loading, error/retry, rate-limit and empty-result states. An empty result becomes retryable after the draft changes.
 - Adds unit tests for Unicode/nested tags, inline/fenced code exclusion, candidate ordering and size/count limits.
-- Pending CI and browser QA. The local Markdown tag scanner intentionally matches the Worker's current accepted tag grammar; exact upstream Unicode/Emoji 17 grammar parity remains a separate refinement item.
+- Backend TypeScript/security regressions and frontend tests/build passed. Cloudflare Workers Builds check failed without deployment confirmation, consistent with earlier PRs. PR #27 merged as `a66c5c9e9323b1d556d459a990d4f020adaa952e`. Browser QA remains open. The local Markdown tag scanner intentionally matches the Worker's current accepted tag grammar; exact upstream Unicode/Emoji 17 grammar parity remains a separate refinement item.
 
 ## 记录规则
 
